@@ -11,7 +11,7 @@ import java.io.IOException;
 import java.util.List;
 
 public class JsonStorage<T extends Element> {
-    private ObjectMapper mapper;
+    private final ObjectMapper mapper;
     private final String fileName;
     private final TypeReference<List<T>> typeReference;
 

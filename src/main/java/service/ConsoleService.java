@@ -574,7 +574,7 @@ public class ConsoleService {
         System.out.println("Выберите id истории, которую хотите свзять с фичёй: ");
         int id_story = inputService.readInt();
         printService.printAllFeatures(featureService.getAll());
-        System.out.println("Выберите id фичи, которую хотите свзять с историей id = " + id_story);
+        System.out.println("Выберите id фичи, которую хотите свзять с историей id = " + id_story + ": ");
         int id_feature = inputService.readInt();
         Relation relation = new Relation(RelationTypeEnum.valueOf(type), id_feature, id_story);
         Feature feature = featureService.findById(id_feature);
