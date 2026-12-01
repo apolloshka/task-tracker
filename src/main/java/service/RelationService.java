@@ -8,7 +8,6 @@ import storage.JsonRelationStorage;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class RelationService {
@@ -22,7 +21,7 @@ public class RelationService {
     }
 
     public List<RelationTypeEnum> getRelationType() {
-        return Arrays.asList(RelationTypeEnum.values());
+        return List.of(RelationTypeEnum.values());
     }
 
     public List<Relation> getRelations() {
