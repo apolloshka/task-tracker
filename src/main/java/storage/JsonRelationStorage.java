@@ -19,7 +19,7 @@ public class JsonRelationStorage {
         mapper.writeValue(new File("relations.json"), relations);
     }
 
-    public List<Relation> loadRelations() throws IOException {
+    public List<Relation> load() throws IOException {
         return mapper.readValue(new File("relations.json"), new TypeReference<List<Relation>>() {
         });
     }

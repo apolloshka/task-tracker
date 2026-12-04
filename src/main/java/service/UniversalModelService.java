@@ -1,5 +1,6 @@
 package service;
 
+import enums.ModelEnum;
 import exception.InvalidElementException;
 import model.Element;
 import storage.JsonStorage;
@@ -7,9 +8,10 @@ import storage.JsonStorage;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.ResourceBundle;
 
-public class UniversalModelService<T extends Element> implements OperationsService<T> {
+public abstract class UniversalModelService<T extends Element> implements OperationsService<T> {
     private final List<T> elements = new ArrayList<>();
     private int id = 1;
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
@@ -98,4 +100,8 @@ public class UniversalModelService<T extends Element> implements OperationsServi
     public void save() throws IOException {
         storage.save(elements);
     }
+
+    public abstract ModelEnum getModelType();
+
+    public abstract Map<ModelEnum, UniversalModelService<?>> getMap();
 }

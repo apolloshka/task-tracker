@@ -1,0 +1,41 @@
+[ {
+  "id" : 1,
+  "type" : "FEATURE_STORY",
+  "mainId" : 1,
+  "subordinateId" : 1
+}, {
+  "id" : 2,
+  "type" : "STORY_TASK",
+  "mainId" : 1,
+  "subordinateId" : 1
+}, {
+  "id" : 3,
+  "type" : "STORY_DEFECT",
+  "mainId" : 1,
+  "subordinateId" : 1
+}, {
+  "id" : 4,
+  "type" : "PARENT_TASK",
+  "mainId" : 1,
+  "subordinateId" : 1
+}, {
+  "id" : 5,
+  "type" : "BLOCKS",
+  "mainId" : 2,
+  "subordinateId" : 2
+}, {
+  "id" : 6,
+  "type" : "RELATED_TO",
+  "mainId" : 2,
+  "subordinateId" : 3
+}, {
+  "id" : 7,
+  "type" : "DEFECT_FOUND",
+  "mainId" : 2,
+  "subordinateId" : 2
+}, {
+  "id" : 8,
+  "type" : "FIXES_DEFECT",
+  "mainId" : 1,
+  "subordinateId" : 2
+} ]

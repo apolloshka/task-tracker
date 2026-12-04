@@ -1,11 +1,14 @@
 package service;
 
+import enums.ModelEnum;
 import enums.RelationTypeEnum;
-import exception.*;
+import exception.InvalidElementException;
+import exception.RelationNotFoundException;
 import model.*;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.ResourceBundle;
 
 import static constants.UpdateElement.*;
@@ -13,27 +16,18 @@ import static constants.UpdateElement.*;
 public class ConsoleService {
     private final InputService inputService;
     private final PrintService printService;
-    private final UniversalModelService<Task> taskService;
     private final RelationService relationService;
-    private final UniversalModelService<Story> storyService;
-    private final UniversalModelService<Defect> defectService;
-    private final UniversalModelService<Feature> featureService;
+    private final Map<ModelEnum, UniversalModelService<?>> serviceMap;
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
 
     public ConsoleService(InputService inputService,
                           PrintService printService,
-                          UniversalModelService<Task> taskService,
                           RelationService relationService,
-                          UniversalModelService<Story> storyService,
-                          UniversalModelService<Defect> defectService,
-                          UniversalModelService<Feature> featureService) {
+                          Map<ModelEnum, UniversalModelService<?>> serviceMap) {
         this.inputService = inputService;
         this.printService = printService;
-        this.taskService = taskService;
         this.relationService = relationService;
-        this.storyService = storyService;
-        this.defectService = defectService;
-        this.featureService = featureService;
+        this.serviceMap = serviceMap;
     }
 
     public void run() {
@@ -49,22 +43,22 @@ public class ConsoleService {
                         case 0:
                             break;
                         case 1:
-                            createTask();
+                            createElement(ModelEnum.TASK, new Task());
                             break;
                         case 2:
-                            showAllTasks();
+                            showAllElements(ModelEnum.TASK);
                             break;
                         case 3:
-                            deleteTask();
+                            deleteElement(ModelEnum.TASK);
                             break;
                         case 4:
-                            updateTask();
+                            updateElement(ModelEnum.TASK);
                             break;
                         case 5:
-                            findTaskById();
+                            findById(ModelEnum.TASK);
                             break;
                         case 6:
-                            findTasksByTitle();
+                            findElementsByTitle(ModelEnum.TASK);
                             break;
                         default:
                             printService.printMessage(messages.getString("unknown.command"));
@@ -78,22 +72,22 @@ public class ConsoleService {
                         case 0:
                             break;
                         case 1:
-                            createStory();
+                            createElement(ModelEnum.STORY, new Story());
                             break;
                         case 2:
-                            showAllStories();
+                            showAllElements(ModelEnum.STORY);
                             break;
                         case 3:
-                            deleteStory();
+                            deleteElement(ModelEnum.STORY);
                             break;
                         case 4:
-                            updateStory();
+                            updateElement(ModelEnum.STORY);
                             break;
                         case 5:
-                            findStoryById();
+                            findById(ModelEnum.STORY);
                             break;
                         case 6:
-                            findStoriesByTitle();
+                            findElementsByTitle(ModelEnum.STORY);
                             break;
                         default:
                             printService.printMessage(messages.getString("unknown.command"));
@@ -107,22 +101,22 @@ public class ConsoleService {
                         case 0:
                             break;
                         case 1:
-                            createDefect();
+                            createElement(ModelEnum.DEFECT, new Defect());
                             break;
                         case 2:
-                            showAllDefects();
+                            showAllElements(ModelEnum.DEFECT);
                             break;
                         case 3:
-                            deleteDefect();
+                            deleteElement(ModelEnum.DEFECT);
                             break;
                         case 4:
-                            updateDefect();
+                            updateElement(ModelEnum.DEFECT);
                             break;
                         case 5:
-                            findDefectById();
+                            findById(ModelEnum.DEFECT);
                             break;
                         case 6:
-                            findDefectsByTitle();
+                            findElementsByTitle(ModelEnum.DEFECT);
                             break;
                         default:
                             printService.printMessage(messages.getString("unknown.command"));
@@ -136,22 +130,22 @@ public class ConsoleService {
                         case 0:
                             break;
                         case 1:
-                            createFeature();
+                            createElement(ModelEnum.FEATURE, new Feature());
                             break;
                         case 2:
-                            showAllFeatures();
+                            showAllElements(ModelEnum.FEATURE);
                             break;
                         case 3:
-                            deleteFeature();
+                            deleteElement(ModelEnum.FEATURE);
                             break;
                         case 4:
-                            updateFeature();
+                            updateElement(ModelEnum.FEATURE);
                             break;
                         case 5:
-                            findFeatureById();
+                            findById(ModelEnum.FEATURE);
                             break;
                         case 6:
-                            findFeaturesByTitle();
+                            findElementsByTitle(ModelEnum.FEATURE);
                             break;
                         default:
                             printService.printMessage(messages.getString("unknown.command"));
@@ -192,27 +186,18 @@ public class ConsoleService {
         }
     }
 
-    private void showAllTasks() {
-        printService.printAllTasks(taskService.getAll());
-    }
-
-    private void showAllStories() {
-        printService.printAllStories(storyService.getAll());
-    }
-
-    private void showAllDefects() {
-        printService.printAllDefects(defectService.getAll());
-    }
-
-    private void showAllFeatures() {
-        printService.printAllFeatures(featureService.getAll());
+    private void showAllElements(ModelEnum modelType) {
+        UniversalModelService<?> service = serviceMap.get(modelType);
+        printService.printAllElements(service.getAll(), service.getModelType());
     }
 
     private void showAllRelations() {
         printService.printAllRelations(relationService.getRelations());
     }
 
-    private <T extends Element> void createElement(OperationsService<T> service, T element, String elementName) {
+    //TODO подумать как реализовать метод без приведения типа
+    private <T extends Element> void createElement(ModelEnum modelType, T element) {
+        UniversalModelService<T> service = (UniversalModelService<T>) serviceMap.get(modelType);
         printService.printEnterTitle();
         String title = inputService.readString();
         if (title.equals("/cancel")) {
@@ -230,28 +215,12 @@ public class ConsoleService {
         try {
             service.add(element);
             service.save();
-            printService.printMessage(elementName + " добавлен(-а)");
+            printService.printMessage(modelType.getName() + " добавлен(-а)");
         } catch (InvalidElementException e) {
             printService.printMessage(e.getMessage());
         } catch (IOException e) {
             printService.printMessage("Не удалось сохранить элемент");
         }
-    }
-
-    private void createTask() {
-        createElement(taskService, new Task(), "Задача");
-    }
-
-    private void createStory() {
-        createElement(storyService, new Story(), "История");
-    }
-
-    private void createDefect() {
-        createElement(defectService, new Defect(), "Дефект");
-    }
-
-    private void createFeature() {
-        createElement(featureService, new Feature(), "Фича");
     }
 
     public void createRelation() {
@@ -264,44 +233,49 @@ public class ConsoleService {
         }
         switch (type) {
             case "FEATURE_STORY": {
-                relationFeatureStory(type);
+                createRelation(RelationTypeEnum.FEATURE_STORY, ModelEnum.FEATURE, ModelEnum.STORY);
                 break;
             }
             case "STORY_TASK": {
-                relationStoryTask(type);
+                createRelation(RelationTypeEnum.STORY_TASK, ModelEnum.STORY, ModelEnum.TASK);
                 break;
             }
             case "STORY_DEFECT": {
-                relationStoryDefect(type);
+                createRelation(RelationTypeEnum.STORY_DEFECT, ModelEnum.STORY, ModelEnum.DEFECT);
                 break;
             }
             case "PARENT_TASK": {
-                relationParentTask(type);
+                createRelation(RelationTypeEnum.PARENT_TASK, ModelEnum.TASK, ModelEnum.TASK);
                 break;
             }
             case "BLOCKS": {
-                relationBlockTask(type);
+                createRelation(RelationTypeEnum.BLOCKS, ModelEnum.TASK, ModelEnum.TASK);
                 break;
             }
-            case "RELATED_TO":
-                relationRelatedToTask(type);
+            case "RELATED_TO": {
+                createRelation(RelationTypeEnum.RELATED_TO, ModelEnum.TASK, ModelEnum.TASK);
                 break;
-            case "DEFECT_FOUND":
-                relationDefectTask(type);
+            }
+            case "DEFECT_FOUND": {
+                createRelation(RelationTypeEnum.DEFECT_FOUND, ModelEnum.TASK, ModelEnum.DEFECT);
                 break;
-            case "FIXES_DEFECT":
-                relationFixesToTask(type);
+            }
+            case "FIXES_DEFECT": {
+                createRelation(RelationTypeEnum.FIXES_DEFECT, ModelEnum.DEFECT, ModelEnum.TASK);
                 break;
+            }
         }
     }
 
-    private <T extends Element> void deleteElement(OperationsService<T> service, String elementName) {
+    //TODO добавить switch для определения что выводить в консоли - задача или сторя и тд (вместо элемент) для всех методов
+    private void deleteElement(ModelEnum modelType) {
         printService.printMessage(messages.getString("element.id.delete"));
         int numId = inputService.readInt();
+        UniversalModelService<?> service = serviceMap.get(modelType);
         try {
             service.delete(numId);
             service.save();
-            printService.printMessage(elementName + " с id " + numId + " удален(-а)");
+            printService.printMessage("Элемент " + " с id " + numId + " удален(-а)");
         } catch (RuntimeException e) {
             printService.printMessage(e.getMessage());
         } catch (IOException e) {
@@ -309,7 +283,13 @@ public class ConsoleService {
         }
     }
 
-    private <T extends Element> void updateElement(OperationsService<T> service) {
+    private void updateElement(ModelEnum modelType) {
+        UniversalModelService<?> service = serviceMap.get(modelType);
+        if (service.getAll().isEmpty()) {
+            printService.printMessage(messages.getString("no.element.to.change"));
+            return;
+        }
+        printService.printAllElements(service.getAll(), service.getModelType());
         printService.printMessage(messages.getString("element.id.update"));
         int id = inputService.readInt();
         printService.printUpdateMenu();
@@ -337,22 +317,6 @@ public class ConsoleService {
         }
     }
 
-    private void deleteTask() {
-        deleteElement(taskService, "Задача");
-    }
-
-    private void deleteStory() {
-        deleteElement(storyService, "История");
-    }
-
-    private void deleteFeature() {
-        deleteElement(featureService, "Фича");
-    }
-
-    private void deleteDefect() {
-        deleteElement(defectService, "Дефект");
-    }
-
     private void deleteRelation() {
         List<Relation> allRelations = relationService.getRelations();
         if (allRelations.isEmpty()) {
@@ -373,144 +337,25 @@ public class ConsoleService {
         }
     }
 
-    private void findTaskById() {
+    private void findById(ModelEnum modelType) {
         printService.printMessage(messages.getString("element.id.search"));
         int id = inputService.readInt();
-        try {
-            Task task = taskService.findById(id);
-            printService.printTask(task, relationService.findTaskRelations(task));
-        } catch (TaskNotFoundException e) {
-            printService.printMessage(e.getMessage());
-        }
+        UniversalModelService<?> service = serviceMap.get(modelType);
+        Element element = service.findById(id);
+        List<Relation> relations = relationService.findRelations(element, modelType);
+        printService.printElement(element, relations, modelType);
     }
 
-    private void findStoryById() {
-        printService.printMessage(messages.getString("element.id.search"));
-        int id = inputService.readInt();
-        try {
-            Story story = storyService.findById(id);
-            printService.printStory(story, relationService.findStoryRelations(story));
-        } catch (StoryNotFoundException e) {
-            printService.printMessage(e.getMessage());
-        }
-    }
-
-    private void findFeatureById() {
-        printService.printMessage(messages.getString("element.id.search"));
-        int id = inputService.readInt();
-        try {
-            Feature feature = featureService.findById(id);
-            printService.printFeature(feature, relationService.findFeatureRelations(feature));
-        } catch (FeatureNotFoundException e) {
-            printService.printMessage(e.getMessage());
-        }
-    }
-
-    private void findDefectById() {
-        printService.printMessage(messages.getString("element.id.search"));
-        int id = inputService.readInt();
-        try {
-            Defect defect = defectService.findById(id);
-            printService.printDefect(defect, relationService.findDefectRelations(defect));
-        } catch (DefectNotFoundException e) {
-            printService.printMessage(e.getMessage());
-        }
-    }
-
-    private void findTasksByTitle() {
+    private void findElementsByTitle(ModelEnum modelType) {
         printService.printMessage(messages.getString("element.title.search"));
         String title = inputService.readString();
-        try {
-            List<Task> foundTasks = taskService.findByTitle(title);
-            if (foundTasks.isEmpty()) {
-                printService.printMessage(messages.getString("tasks.this.title.not.found"));
-            } else {
-                printService.printAllTasks(foundTasks);
-            }
-        } catch (InvalidElementException e) {
-            printService.printMessage(e.getMessage());
+        UniversalModelService<?> service = serviceMap.get(modelType);
+        List<? extends Element> foundElements = service.findByTitle(title);
+        if (foundElements.isEmpty()) {
+            printService.printMessage(messages.getString("elements.this.title.not.found"));
+        } else {
+            printService.printAllElements(foundElements, modelType);
         }
-    }
-
-    private void findStoriesByTitle() {
-        printService.printMessage(messages.getString("element.title.search"));
-        String title = inputService.readString();
-        try {
-            List<Story> foundStories = storyService.findByTitle(title);
-            if (foundStories.isEmpty()) {
-                printService.printMessage(messages.getString("stories.this.title.not.found"));
-            } else {
-                printService.printAllStories(foundStories);
-            }
-        } catch (InvalidElementException e) {
-            printService.printMessage(e.getMessage());
-        }
-    }
-
-    private void findFeaturesByTitle() {
-        printService.printMessage(messages.getString("element.title.search"));
-        String title = inputService.readString();
-        try {
-            List<Feature> foundFeatures = featureService.findByTitle(title);
-            if (foundFeatures.isEmpty()) {
-                printService.printMessage(messages.getString("features.this.title.not.found"));
-            } else {
-                printService.printAllFeatures(foundFeatures);
-            }
-        } catch (InvalidElementException e) {
-            printService.printMessage(e.getMessage());
-        }
-    }
-
-    private void findDefectsByTitle() {
-        printService.printMessage(messages.getString("element.title.search"));
-        String title = inputService.readString();
-        try {
-            List<Defect> foundDefects = defectService.findByTitle(title);
-            if (foundDefects.isEmpty()) {
-                printService.printMessage(messages.getString("defects.this.title.not.found"));
-            } else {
-                printService.printAllDefects(foundDefects);
-            }
-        } catch (InvalidElementException e) {
-            printService.printMessage(e.getMessage());
-        }
-    }
-
-    private void updateTask() {
-        if (taskService.getAll().isEmpty()) {
-            printService.printMessage(messages.getString("no.task.to.change"));
-            return;
-        }
-        printService.printAllTasks(taskService.getAll());
-        updateElement(taskService);
-    }
-
-    private void updateStory() {
-        if (storyService.getAll().isEmpty()) {
-            printService.printMessage(messages.getString("no.story.to.change"));
-            return;
-        }
-        printService.printAllStories(storyService.getAll());
-        updateElement(storyService);
-    }
-
-    private void updateFeature() {
-        if (featureService.getAll().isEmpty()) {
-            printService.printMessage(messages.getString("no.feature.to.change"));
-            return;
-        }
-        printService.printAllFeatures(featureService.getAll());
-        updateElement(featureService);
-    }
-
-    private void updateDefect() {
-        if (defectService.getAll().isEmpty()) {
-            printService.printMessage(messages.getString("no.defect.to.change"));
-            return;
-        }
-        printService.printAllDefects(defectService.getAll());
-        updateElement(defectService);
     }
 
     private void updateRelation() {
@@ -569,123 +414,62 @@ public class ConsoleService {
         return 0;
     }
 
-    private void relationFeatureStory(String type) {
-        printService.printAllStories(storyService.getAll());
-        System.out.println("Выберите id истории, которую хотите свзять с фичёй: ");
-        int id_story = inputService.readInt();
-        printService.printAllFeatures(featureService.getAll());
-        System.out.println("Выберите id фичи, которую хотите свзять с историей id = " + id_story + ": ");
-        int id_feature = inputService.readInt();
-        Relation relation = new Relation(RelationTypeEnum.valueOf(type), id_feature, id_story);
-        Feature feature = featureService.findById(id_feature);
-        Story story = storyService.findById(id_story);
-        story.addRelatedElement(story.getRelatedFeatures(), feature);
-        feature.addRelatedElement(feature.getRelatedStories(), story);
-        saveRelation(relation);
-    }
-
-    private void relationStoryTask(String type) {
-        printService.printAllStories(storyService.getAll());
-        System.out.println("Выберите id истории, которую хотите свзять с задачей: ");
-        int id_story = inputService.readInt();
-        printService.printAllTasks(taskService.getAll());
-        System.out.println("Выберите id задачи, которую хотите свзять с историей id = " + id_story);
-        int id_task = inputService.readInt();
-        Relation relation = new Relation(RelationTypeEnum.valueOf(type), id_story, id_task);
-        Story story = storyService.findById(id_story);
-        Task task = taskService.findById(id_task);
-        story.addRelatedElement(story.getRelatedTasks(), task);
-        task.addRelatedElement(task.getRelatedStories(), story);
-        saveRelation(relation);
-    }
-
-    private void relationStoryDefect(String type) {
-        printService.printAllStories(storyService.getAll());
-        System.out.println("Выберите id истории, которую хотите свзять с дефектом: ");
-        int id_story = inputService.readInt();
-        printService.printAllDefects(defectService.getAll());
-        System.out.println("Выберите id дефекта, который хотите свзять с историей id = " + id_story);
-        int id_defect = inputService.readInt();
-        Relation relation = new Relation(RelationTypeEnum.valueOf(type), id_story, id_defect);
-        Story story = storyService.findById(id_story);
-        Defect defect = defectService.findById(id_defect);
-        story.addRelatedElement(story.getRelatedDefects(), defect);
-        defect.addRelatedElement(defect.getRelatedStories(), story);
-        saveRelation(relation);
-    }
-
-    private void relationParentTask(String type) {
-        printService.printAllTasks(taskService.getAll());
-        System.out.println("Выберите id задачи, которую хотите свзять с подзадачей: ");
-        int id_taskMain = inputService.readInt();
-        printService.printAllTasks(taskService.getAll());
-        System.out.println("Выберите id подзадачи, которую хотите свзять с задачей id = " + id_taskMain);
-        int id_taskSub = inputService.readInt();
-        Relation relation = new Relation(RelationTypeEnum.valueOf(type), id_taskMain, id_taskSub);
-        Task taskMain = taskService.findById(id_taskMain);
-        Task taskSub = taskService.findById(id_taskSub);
-        taskMain.addRelatedElement(taskMain.getRelatedTasks(), taskSub);
-        taskSub.addRelatedElement(taskSub.getRelatedTasks(), taskMain);
-        saveRelation(relation);
-    }
-
-    private void relationBlockTask(String type) {
-        printService.printAllTasks(taskService.getAll());
-        System.out.println("Выберите id блокирующей задачи: ");
-        int id_taskMain = inputService.readInt();
-        printService.printAllTasks(taskService.getAll());
-        System.out.println("Выберите id задачи, блокируемой задачей id = " + id_taskMain);
-        int id_taskSub = inputService.readInt();
-        Relation relation = new Relation(RelationTypeEnum.valueOf(type), id_taskMain, id_taskSub);
-        Task taskMain = taskService.findById(id_taskMain);
-        Task taskSub = taskService.findById(id_taskSub);
-        taskMain.addRelatedElement(taskMain.getRelatedTasks(), taskSub);
-        taskSub.addRelatedElement(taskSub.getRelatedTasks(), taskMain);
-        saveRelation(relation);
-    }
-
-    private void relationRelatedToTask(String type) {
-        printService.printAllTasks(taskService.getAll());
-        System.out.println("Выберите id связываемой задачи: ");
-        int id_taskMain = inputService.readInt();
-        printService.printAllTasks(taskService.getAll());
-        System.out.println("Выберите id задачи, связанной с задачей id = " + id_taskMain);
-        int id_taskSub = inputService.readInt();
-        Relation relation = new Relation(RelationTypeEnum.valueOf(type), id_taskMain, id_taskSub);
-        Task taskMain = taskService.findById(id_taskMain);
-        Task taskSub = taskService.findById(id_taskSub);
-        taskMain.addRelatedElement(taskMain.getRelatedTasks(), taskSub);
-        taskSub.addRelatedElement(taskSub.getRelatedTasks(), taskMain);
-        saveRelation(relation);
-    }
-
-    private void relationDefectTask(String type) {
-        printService.printAllTasks(taskService.getAll());
-        System.out.println("Выберите id задачи, по которой обнаружен дефект: ");
-        int id_task = inputService.readInt();
-        printService.printAllDefects(defectService.getAll());
-        System.out.println("Выберите id дефекта, который описывает задачу с id = " + id_task);
-        int id_defect = inputService.readInt();
-        Relation relation = new Relation(RelationTypeEnum.valueOf(type), id_task, id_defect);
-        Task task = taskService.findById(id_task);
-        Defect defect = defectService.findById(id_defect);
-        task.addRelatedElement(task.getRelatedDefects(), defect);
-        defect.addRelatedElement(defect.getRelatedTasks(), task);
-        saveRelation(relation);
-    }
-
-    private void relationFixesToTask(String type) {
-        printService.printAllTasks(taskService.getAll());
-        System.out.println("Выберите id задачи, по которой необходимо исправить дефект: ");
-        int id_task = inputService.readInt();
-        printService.printAllDefects(defectService.getAll());
-        System.out.println("Выберите id дефекта, который описывает задачу с id = " + id_task);
-        int id_defect = inputService.readInt();
-        Relation relation = new Relation(RelationTypeEnum.valueOf(type), id_task, id_defect);
-        Task task = taskService.findById(id_task);
-        Defect defect = defectService.findById(id_defect);
-        task.addRelatedElement(task.getRelatedDefects(), defect);
-        defect.addRelatedElement(defect.getRelatedTasks(), task);
+    //TODO пробная реализация через switch, подумать над склонениями!
+    // создать метод в RelationService и передавать туда RelationTypeEnum realtionTypeEnum, ModelEnum modelTypeMain, ModelEnum modelTypeSub, idMain и idSub или оставить тут?
+    private void createRelation(RelationTypeEnum realtionTypeEnum, ModelEnum modelTypeMain, ModelEnum modelTypeSub) {
+        UniversalModelService<?> serviceMain = serviceMap.get(modelTypeMain);
+        UniversalModelService<?> serviceSub = serviceMap.get(modelTypeSub);
+        printService.printAllElements(serviceMain.getAll(), serviceMain.getModelType());
+        System.out.println("Выберите id " + modelTypeMain.getName() + " который(-ую) хотите свзять с " + modelTypeSub.getName() + ": ");
+        int idMain = inputService.readInt();
+        printService.printAllElements(serviceSub.getAll(), serviceSub.getModelType());
+        System.out.println("Выберите id " + modelTypeSub.getName() + " который(-ую) хотите свзять с " + modelTypeMain.getName() + " " + idMain + ": ");
+        int idSub = inputService.readInt();
+        Relation relation = new Relation(realtionTypeEnum, idMain, idSub);
+        switch (realtionTypeEnum) {
+            case FEATURE_STORY: {
+                Feature elementMian = (Feature) serviceMain.findById(idMain);
+                Story elementSub = (Story) serviceSub.findById(idSub);
+                elementSub.addRelatedElement(elementSub.getRelatedFeatures(), elementMian);
+                elementMian.addRelatedElement(elementMian.getRelatedStories(), elementSub);
+                break;
+            }
+            case STORY_TASK: {
+                Story elementMian = (Story) serviceMain.findById(idMain);
+                Task elementSub = (Task) serviceSub.findById(idSub);
+                elementMian.addRelatedElement(elementMian.getRelatedTasks(), elementSub);
+                elementSub.addRelatedElement(elementSub.getRelatedStories(), elementMian);
+                break;
+            }
+            case STORY_DEFECT: {
+                Story elementMian = (Story) serviceMain.findById(idMain);
+                Defect elementSub = (Defect) serviceSub.findById(idSub);
+                elementMian.addRelatedElement(elementMian.getRelatedDefects(), elementSub);
+                elementSub.addRelatedElement(elementSub.getRelatedStories(), elementMian);
+                break;
+            }
+            case PARENT_TASK, BLOCKS, RELATED_TO: {
+                Task elementMian = (Task) serviceMain.findById(idMain);
+                Task elementSub = (Task) serviceSub.findById(idSub);
+                elementMian.addRelatedElement(elementMian.getRelatedTasks(), elementSub);
+                elementSub.addRelatedElement(elementSub.getRelatedTasks(), elementMian);
+                break;
+            }
+            case DEFECT_FOUND: {
+                Task elementMian = (Task) serviceMain.findById(idMain);
+                Defect elementSub = (Defect) serviceSub.findById(idSub);
+                elementMian.addRelatedElement(elementMian.getRelatedDefects(), elementSub);
+                elementSub.addRelatedElement(elementSub.getRelatedTasks(), elementMian);
+                break;
+            }
+            case FIXES_DEFECT: {
+                Defect elementMian = (Defect) serviceMain.findById(idMain);
+                Task elementSub = (Task) serviceSub.findById(idSub);
+                elementMian.addRelatedElement(elementMian.getRelatedTasks(), elementSub);
+                elementSub.addRelatedElement(elementSub.getRelatedDefects(), elementMian);
+                break;
+            }
+        }
         saveRelation(relation);
     }
 
