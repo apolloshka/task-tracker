@@ -1,5 +1,6 @@
 package service;
 
+import enums.ModelEnum;
 import enums.RelationTypeEnum;
 import model.*;
 
@@ -108,119 +109,124 @@ public class PrintService {
                         + " Тип связи: " + relation.getType());
     }
 
-    public void printFeature(Feature feature, List<Relation> relations) {
-        System.out.println("Id фичи: " + feature.getId()
-                + " Название: " + feature.getTitle());
-        printRelationType(STORY);
-        for (Relation relation : relations) {
-            for (Story story : feature.getRelatedStories()) {
-                if (story.getId() == relation.getSubordinateId()) {
-                    printRelatedElement(story, STORY, relation);
-                }
-            }
-        }
+    public void printElement(Element element, List<Relation> relations, ModelEnum modelType) {
+        System.out.println("Id " + modelType.getName() + ": " + element.getId()
+                + " Название: " + element.getTitle()
+                + " Описание: " + element.getDescription());
+        printRelatedElements(relations, modelType, element);
     }
 
-    public void printTask(Task task, List<Relation> relations) {
-        System.out.println("Id задачи: " + task.getId()
-                + " Название: " + task.getTitle());
-        printRelationType(TASK);
-        for (Relation relation : relations) {
-            for (Task relatedTask : task.getRelatedTasks()) {
-                if ((relation.getType() == RelationTypeEnum.PARENT_TASK
-                        || relation.getType() == RelationTypeEnum.BLOCKS
-                        || relation.getType() == RelationTypeEnum.RELATED_TO)
-                        && ((relation.getMainId() == task.getId()
-                        && relation.getSubordinateId() == relatedTask.getId())
-                        || (relation.getSubordinateId() == task.getId()
-                        && relation.getMainId() == relatedTask.getId()))) {
-                    printRelatedElement(relatedTask, TASK, relation);
+    //метод для определения связи, вызывающий принтер связи
+    public void printRelatedElements(List<Relation> relations, ModelEnum modelType, Element element) {
+        switch (modelType) {
+            case ModelEnum.TASK: {
+                printRelationType(TASK);
+                for (Relation relation : relations) {
+                    for (Task relatedTask : ((Task) element).getRelatedTasks()) {
+                        if ((relation.getType() == RelationTypeEnum.PARENT_TASK
+                                || relation.getType() == RelationTypeEnum.BLOCKS
+                                || relation.getType() == RelationTypeEnum.RELATED_TO)
+                                && ((relation.getMainId() == element.getId()
+                                && relation.getSubordinateId() == relatedTask.getId())
+                                || (relation.getSubordinateId() == element.getId()
+                                && relation.getMainId() == relatedTask.getId()))) {
+                            printRelatedElement(relatedTask, TASK, relation);
+                        }
+                    }
                 }
-            }
-        }
-        printRelationType(STORY);
-        for (Relation relation : relations) {
-            for (Story story : task.getRelatedStories()) {
-                if (relation.getType() == RelationTypeEnum.STORY_TASK
-                        && relation.getMainId() == story.getId()
-                        && relation.getSubordinateId() == task.getId()) {
-                    printRelatedElement(story, STORY, relation);
+                printRelationType(STORY);
+                for (Relation relation : relations) {
+                    for (Story story : ((Task) element).getRelatedStories()) {
+                        if (relation.getType() == RelationTypeEnum.STORY_TASK
+                                && relation.getMainId() == story.getId()
+                                && relation.getSubordinateId() == element.getId()) {
+                            printRelatedElement(story, STORY, relation);
+                        }
+                    }
                 }
-            }
-        }
-        printRelationType(DEFECTS);
-        for (Relation relation : relations) {
-            for (Defect defect : task.getRelatedDefects()) {
-                if ((relation.getType() == RelationTypeEnum.DEFECT_FOUND
-                        || relation.getType() == RelationTypeEnum.FIXES_DEFECT)
-                        && relation.getMainId() == task.getId()
-                        && relation.getSubordinateId() == defect.getId()) {
-                    printRelatedElement(defect, DEFECT, relation);
+                printRelationType(DEFECTS);
+                for (Relation relation : relations) {
+                    for (Defect defect : ((Task) element).getRelatedDefects()) {
+                        if ((relation.getType() == RelationTypeEnum.DEFECT_FOUND
+                                || relation.getType() == RelationTypeEnum.FIXES_DEFECT)
+                                && relation.getMainId() == element.getId()
+                                && relation.getSubordinateId() == defect.getId()) {
+                            printRelatedElement(defect, DEFECT, relation);
+                        }
+                    }
                 }
+                break;
             }
-        }
-    }
-
-    public void printStory(Story story, List<Relation> relations) {
-        System.out.println("Id истории: " + story.getId()
-                + " Название: " + story.getTitle()
-                + " Описание: " + story.getDescription());
-        printRelationType(FEATURE);
-        for (Relation relation : relations) {
-            for (Feature feature : story.getRelatedFeatures()) {
-                if (relation.getType() == RelationTypeEnum.FEATURE_STORY
-                        && relation.getMainId() == feature.getId()
-                        && relation.getSubordinateId() == story.getId()) {
-                    printRelatedElement(feature, FEATURE, relation);
+            case ModelEnum.STORY: {
+                printRelationType(FEATURE);
+                for (Relation relation : relations) {
+                    for (Feature feature : ((Story) element).getRelatedFeatures()) {
+                        if (relation.getType() == RelationTypeEnum.FEATURE_STORY
+                                && relation.getMainId() == feature.getId()
+                                && relation.getSubordinateId() == element.getId()) {
+                            printRelatedElement(feature, FEATURE, relation);
+                        }
+                    }
                 }
-            }
-        }
-        printRelationType(TASK);
-        for (Relation relation : relations) {
-            for (Task task : story.getRelatedTasks()) {
-                if (relation.getType() == RelationTypeEnum.STORY_TASK
-                        && relation.getMainId() == story.getId()
-                        && relation.getSubordinateId() == task.getId()) {
-                    printRelatedElement(task, TASK, relation);
+                printRelationType(TASK);
+                for (Relation relation : relations) {
+                    for (Task task : ((Story) element).getRelatedTasks()) {
+                        if (relation.getType() == RelationTypeEnum.STORY_TASK
+                                && relation.getMainId() == element.getId()
+                                && relation.getSubordinateId() == task.getId()) {
+                            printRelatedElement(task, TASK, relation);
+                        }
+                    }
                 }
-            }
-        }
-        //TODO можно ли помимо констант создать файл-словарь для склонений?
-        printRelationType(DEFECTS);
-        for (Relation relation : relations) {
-            for (Defect defect : story.getRelatedDefects()) {
-                if (relation.getType() == RelationTypeEnum.STORY_DEFECT
-                        && relation.getMainId() == story.getId()
-                        && relation.getSubordinateId() == defect.getId()) {
-                    printRelatedElement(defect, DEFECT, relation);
+                printRelationType(DEFECTS);
+                for (Relation relation : relations) {
+                    for (Defect defect : ((Story) element).getRelatedDefects()) {
+                        if (relation.getType() == RelationTypeEnum.STORY_DEFECT
+                                && relation.getMainId() == element.getId()
+                                && relation.getSubordinateId() == defect.getId()) {
+                            printRelatedElement(defect, DEFECT, relation);
+                        }
+                    }
                 }
+                break;
             }
-        }
-    }
-
-    public void printDefect(Defect defect, List<Relation> relations) {
-        System.out.println("Id дефекта: " + defect.getId()
-                + " Название: " + defect.getTitle());
-        printRelationType(TASK);
-        for (Relation relation : relations) {
-            for (Task task : defect.getRelatedTasks()) {
-                if ((relation.getType() == RelationTypeEnum.DEFECT_FOUND
-                        || relation.getType() == RelationTypeEnum.FIXES_DEFECT)
-                        && relation.getMainId() == task.getId()
-                        && relation.getSubordinateId() == defect.getId()) {
-                    printRelatedElement(task, TASK, relation);
+            case ModelEnum.DEFECT: {
+                printRelationType(TASK);
+                for (Relation relation : relations) {
+                    for (Task task : ((Defect) element).getRelatedTasks()) {
+                        if ((relation.getType() == RelationTypeEnum.DEFECT_FOUND
+                                || relation.getType() == RelationTypeEnum.FIXES_DEFECT)
+                                && relation.getMainId() == task.getId()
+                                && relation.getSubordinateId() == element.getId()) {
+                            printRelatedElement(task, TASK, relation);
+                        }
+                    }
                 }
-            }
-        }
-        printRelationType(STORY);
-        for (Relation relation : relations) {
-            for (Story story : defect.getRelatedStories()) {
-                if (relation.getType() == RelationTypeEnum.STORY_DEFECT
-                        && relation.getMainId() == story.getId()
-                        && relation.getSubordinateId() == defect.getId()) {
-                    printRelatedElement(story, STORY, relation);
+                printRelationType(STORY);
+                for (Relation relation : relations) {
+                    for (Story story : ((Defect) element).getRelatedStories()) {
+                        if (relation.getType() == RelationTypeEnum.STORY_DEFECT
+                                && relation.getMainId() == story.getId()
+                                && relation.getSubordinateId() == element.getId()) {
+                            printRelatedElement(story, STORY, relation);
+                        }
+                    }
                 }
+                break;
             }
+            case ModelEnum.FEATURE: {
+                printRelationType(STORY);
+                for (Relation relation : relations) {
+                    for (Story story : ((Feature) element).getRelatedStories()) {
+                        if (story.getId() == relation.getSubordinateId()) {
+                            printRelatedElement(story, STORY, relation);
+                        }
+                    }
+                }
+                break;
+            }
+            default:
+                break;
         }
     }
 
@@ -245,47 +251,14 @@ public class PrintService {
         );
     }
 
-    public void printAllTasks(List<Task> tasks) {
-        if (tasks.isEmpty()) {
-            System.out.println("Список задач пуст");
+    public void printAllElements(List<? extends Element> elements, ModelEnum modelType) {
+        if (elements.isEmpty()) {
+            System.out.println("Список пуст");
             return;
         }
-        System.out.println("Найденные задачи:");
-        for (Task task : tasks) {
-            printTask(task, relationService.findTaskRelations(task));
-        }
-    }
-
-    public void printAllStories(List<Story> stories) {
-        if (stories.isEmpty()) {
-            System.out.println("Список историй пуст");
-            return;
-        }
-        System.out.println("Найденные истории:");
-        for (Story story : stories) {
-            printStory(story, relationService.findStoryRelations(story));
-        }
-    }
-
-    public void printAllDefects(List<Defect> defects) {
-        if (defects.isEmpty()) {
-            System.out.println("Список дефектов пуст");
-            return;
-        }
-        System.out.println("Найденные дефекты:");
-        for (Defect defect : defects) {
-            printDefect(defect, relationService.findDefectRelations(defect));
-        }
-    }
-
-    public void printAllFeatures(List<Feature> features) {
-        if (features.isEmpty()) {
-            System.out.println("Список фичей пуст");
-            return;
-        }
-        System.out.println("Найденные фичи:");
-        for (Feature feature : features) {
-            printFeature(feature, relationService.findFeatureRelations(feature));
+        System.out.println("Найденные элементы:");
+        for (Element element : elements) {
+            printElement(element, relationService.findRelations(element, modelType), modelType);
         }
     }
 

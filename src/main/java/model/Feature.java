@@ -16,4 +16,5 @@ public class Feature extends Element implements Relationable {
     public Set<Story> getRelatedStories() {
         return stories;
     }
+
 }

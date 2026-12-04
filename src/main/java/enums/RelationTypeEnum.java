@@ -8,7 +8,9 @@ public enum RelationTypeEnum {
     BLOCKS,
     RELATED_TO,
     DEFECT_FOUND,
-    FIXES_DEFECT
+    FIXES_DEFECT;
 }
+
+
 
 
