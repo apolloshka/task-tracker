@@ -1,6 +1,7 @@
 package service;
 
 import enums.ModelEnum;
+import exception.ElementNotFoundException;
 import exception.InvalidElementException;
 import model.Element;
 import storage.JsonStorage;
@@ -8,7 +9,6 @@ import storage.JsonStorage;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.ResourceBundle;
 
 public abstract class UniversalModelService<T extends Element> implements OperationsService<T> {
@@ -58,14 +58,13 @@ public abstract class UniversalModelService<T extends Element> implements Operat
         }
     }
 
-    //TODO подумать над исключениями - как определять, какое исключение по модели надо выбросить?
     public T findById(int id) {
         for (T element : elements) {
             if (element.getId() == id) {
                 return element;
             }
         }
-        throw new InvalidElementException("Элемент с id = " + id + " не найден");
+        throw new ElementNotFoundException(getModelType().getName(), id);
     }
 
     public List<T> findByTitle(String title) {
@@ -103,5 +102,5 @@ public abstract class UniversalModelService<T extends Element> implements Operat
 
     public abstract ModelEnum getModelType();
 
-    public abstract Map<ModelEnum, UniversalModelService<?>> getMap();
+    public abstract Element getElement();
 }

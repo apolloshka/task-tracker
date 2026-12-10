@@ -4,8 +4,6 @@ import enums.ModelEnum;
 import model.Story;
 import storage.JsonStorage;
 
-import java.util.Map;
-
 public class StoryService extends UniversalModelService<Story> {
     public StoryService(JsonStorage<Story> storage) {
         super(storage);
@@ -17,7 +15,7 @@ public class StoryService extends UniversalModelService<Story> {
     }
 
     @Override
-    public Map<ModelEnum, UniversalModelService<?>> getMap() {
-        return Map.of(ModelEnum.STORY, this);
+    public Story getElement() {
+        return new Story();
     }
 }

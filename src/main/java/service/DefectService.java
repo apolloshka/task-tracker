@@ -4,8 +4,6 @@ import enums.ModelEnum;
 import model.Defect;
 import storage.JsonStorage;
 
-import java.util.Map;
-
 public class DefectService extends UniversalModelService<Defect> {
     public DefectService(JsonStorage<Defect> storage) {
         super(storage);
@@ -17,7 +15,7 @@ public class DefectService extends UniversalModelService<Defect> {
     }
 
     @Override
-    public Map<ModelEnum, UniversalModelService<?>> getMap() {
-        return Map.of(ModelEnum.DEFECT, this);
+    public Defect getElement() {
+        return new Defect();
     }
 }

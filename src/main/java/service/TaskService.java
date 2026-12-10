@@ -4,8 +4,6 @@ import enums.ModelEnum;
 import model.Task;
 import storage.JsonStorage;
 
-import java.util.Map;
-
 public class TaskService extends UniversalModelService<Task> {
     public TaskService(JsonStorage<Task> storage) {
         super(storage);
@@ -17,7 +15,7 @@ public class TaskService extends UniversalModelService<Task> {
     }
 
     @Override
-    public Map<ModelEnum, UniversalModelService<?>> getMap() {
-        return Map.of(ModelEnum.TASK, this);
+    public Task getElement() {
+        return new Task();
     }
 }

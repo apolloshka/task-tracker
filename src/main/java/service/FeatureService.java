@@ -4,8 +4,6 @@ import enums.ModelEnum;
 import model.Feature;
 import storage.JsonStorage;
 
-import java.util.Map;
-
 public class FeatureService extends UniversalModelService<Feature> {
     public FeatureService(JsonStorage<Feature> storage) {
         super(storage);
@@ -17,7 +15,7 @@ public class FeatureService extends UniversalModelService<Feature> {
     }
 
     @Override
-    public Map<ModelEnum, UniversalModelService<?>> getMap() {
-        return Map.of(ModelEnum.FEATURE, this);
+    public Feature getElement() {
+        return new Feature();
     }
 }
