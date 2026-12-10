@@ -1,0 +1,56 @@
+[
+  {
+    "id": 4,
+    "type": "PARENT_TASK",
+    "mainId": 1,
+    "subordinateId": 1
+  },
+  {
+    "id": 5,
+    "type": "BLOCKS",
+    "mainId": 2,
+    "subordinateId": 2
+  },
+  {
+    "id": 7,
+    "type": "DEFECT_FOUND",
+    "mainId": 2,
+    "subordinateId": 2
+  },
+  {
+    "id": 8,
+    "type": "FIXES_DEFECT",
+    "mainId": 1,
+    "subordinateId": 2
+  },
+  {
+    "id": 9,
+    "type": "STORY_TASK",
+    "mainId": 4,
+    "subordinateId": 2
+  },
+  {
+    "id": 10,
+    "type": "FEATURE_STORY",
+    "mainId": 1,
+    "subordinateId": 4
+  },
+  {
+    "id": 11,
+    "type": "FEATURE_STORY",
+    "mainId": 1,
+    "subordinateId": 2
+  },
+  {
+    "id": 12,
+    "type": "STORY_TASK",
+    "mainId": 2,
+    "subordinateId": 1
+  },
+  {
+    "id": 13,
+    "type": "FEATURE_STORY",
+    "mainId": 1,
+    "subordinateId": 1
+  }
+]

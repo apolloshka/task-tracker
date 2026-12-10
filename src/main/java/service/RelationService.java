@@ -1,23 +1,34 @@
 package service;
 
+import enums.ModelEnum;
 import enums.RelationTypeEnum;
+import exception.ElementNotFoundException;
 import exception.InvalidElementException;
-import exception.RelationNotFoundException;
-import model.*;
+import model.Element;
+import model.Relation;
+import service.relationProcessor.RelationStrategy;
 import storage.JsonRelationStorage;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+
+import static config.PrintServiceConfig.getPrintService;
+import static config.RelationServiceConfig.getRelationStrategies;
+import static config.UniversalModelServiceConfig.getMap;
 
 public class RelationService {
     private int id = 1;
     public final List<Relation> relations;
-    private final JsonRelationStorage jsonRelationStorage;
+    private final JsonRelationStorage storage;
+    private final Map<ModelEnum, UniversalModelService<?>> serviceMap = getMap();
+    private final Map<RelationTypeEnum, RelationStrategy> relationStrategies = getRelationStrategies();
+    private final PrintService printService = getPrintService();
+    private final String RELATION = "Связь";
+    private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
 
-    public RelationService(JsonRelationStorage jsonRelationStorage) {
+    public RelationService(JsonRelationStorage storage) {
         relations = new ArrayList<>();
-        this.jsonRelationStorage = jsonRelationStorage;
+        this.storage = storage;
     }
 
     public List<RelationTypeEnum> getRelationType() {
@@ -28,17 +39,50 @@ public class RelationService {
         return new ArrayList<>(relations);
     }
 
+    public RelationService getService() {
+        return this;
+    }
+
     public void addRelation(Relation newRelation) {
         for (Relation relation : relations) {
             if (relation.getType() == newRelation.getType()
                     && relation.getMainId() == newRelation.getMainId()
                     && relation.getSubordinateId() == newRelation.getSubordinateId()) {
-                throw new InvalidElementException("Связь уже существует");
+                throw new InvalidElementException(messages.getString("relations.exist"));
             }
         }
         newRelation.setId(id);
         id++;
         relations.add(newRelation);
+    }
+
+    //TODO подумать над склонениями!
+    public void createRelation(Relation relation) {
+        for (Relation existRelation : relations) {
+            if (existRelation.getType() == relation.getType() && existRelation.getMainId() == relation.getMainId()
+                    && existRelation.getSubordinateId() == relation.getSubordinateId()) {
+                throw new InvalidElementException(messages.getString("relation.exist"));
+            }
+        }
+        createRelations(relation);
+        saveRelation(relation);
+    }
+
+    private void createRelations(Relation relation) {
+        RelationTypeEnum type = relation.getType();
+        UniversalModelService<?> serviceMain = serviceMap.get(type.getModelEnumMain());
+        UniversalModelService<?> serviceSub = serviceMap.get(type.getModelEnumSub());
+        relationStrategies.get(type).linkElements(relation, serviceMain, serviceSub);
+    }
+
+    private void saveRelation(Relation relation) {
+        try {
+            addRelation(relation);
+            printService.printRelatedElement(relation);
+            saveRelationToJson(getRelations());
+        } catch (IOException e) {
+            printService.printMessage(messages.getString("not.success.to.save.relation"));
+        }
     }
 
     public void deleteRelation(int id) {
@@ -52,7 +96,7 @@ public class RelationService {
                 return relation;
             }
         }
-        throw new RelationNotFoundException(id);
+        throw new ElementNotFoundException(RELATION, id);
     }
 
     public void updateRelation(
@@ -61,7 +105,7 @@ public class RelationService {
             int subordinateId) {
         Relation relation = findRelationById(id);
         if (mainId == 0 && subordinateId == 0) {
-            throw new InvalidElementException("Не указаны данные для изменения");
+            throw new InvalidElementException(messages.getString("not.data.to.update"));
         }
         if (mainId != 0) {
             relation.setMainId(mainId);
@@ -71,163 +115,59 @@ public class RelationService {
         }
     }
 
-    //TODO объединить методы поиска связей
-    public List<Relation> findFeatureRelations(Feature feature) {
+    public List<Relation> findRelations(Element element, ModelEnum modelType) {
         List<Relation> foundRelations = new ArrayList<>();
         for (Relation relation : relations) {
-            if (relation.getType() == RelationTypeEnum.FEATURE_STORY && relation.getMainId() == feature.getId()) {
+            RelationTypeEnum type = relation.getType();
+            if ((type.getModelEnumMain() == modelType && relation.getMainId() == element.getId())
+                    || (type.getModelEnumSub() == modelType && relation.getSubordinateId() == element.getId())) {
                 foundRelations.add(relation);
             }
         }
         return foundRelations;
     }
 
-    public List<Relation> findStoryRelations(Story story) {
-        List<Relation> foundRelations = new ArrayList<>();
+    public Map<Relation, Element> findRelatedElements(List<Relation> relations, Element element, ModelEnum modelType) {
+        Map<Relation, Element> relatedElements = new HashMap<>();
         for (Relation relation : relations) {
-            if ((relation.getType() == RelationTypeEnum.FEATURE_STORY
-                    && relation.getSubordinateId() == story.getId())
-                    || ((relation.getType() == RelationTypeEnum.STORY_TASK
-                    || relation.getType() == RelationTypeEnum.STORY_DEFECT)
-                    && relation.getMainId() == story.getId())) {
-                foundRelations.add(relation);
+            RelationTypeEnum type = relation.getType();
+            ModelEnum relatedModel;
+            int relatedId;
+            if (type.getModelEnumMain() == modelType && relation.getMainId() == element.getId()) {
+                relatedModel = type.getModelEnumSub();
+                relatedId = relation.getSubordinateId();
+            } else if (type.getModelEnumSub() == modelType && relation.getSubordinateId() == element.getId()) {
+                relatedModel = type.getModelEnumMain();
+                relatedId = relation.getMainId();
+            } else {
+                continue;
             }
+            UniversalModelService<?> service = serviceMap.get(relatedModel);
+            Element relatedElement = service.findById(relatedId);
+            relatedElements.put(relation, relatedElement);
         }
-        return foundRelations;
+        return relatedElements;
     }
 
-    public List<Relation> findTaskRelations(Task task) {
-        List<Relation> foundRelations = new ArrayList<>();
+    public void restoreAllRelations() {
         for (Relation relation : relations) {
-            if ((relation.getType() == RelationTypeEnum.STORY_TASK
-                    && relation.getSubordinateId() == task.getId())
-                    || ((relation.getType() == RelationTypeEnum.PARENT_TASK
-                    || relation.getType() == RelationTypeEnum.BLOCKS
-                    || relation.getType() == RelationTypeEnum.RELATED_TO)
-                    && (relation.getMainId() == task.getId()
-                    || relation.getSubordinateId() == task.getId()))
-                    || ((relation.getType() == RelationTypeEnum.DEFECT_FOUND
-                    || relation.getType() == RelationTypeEnum.FIXES_DEFECT)
-                    && relation.getMainId() == task.getId())) {
-                foundRelations.add(relation);
-            }
-        }
-        return foundRelations;
-    }
-
-    public List<Relation> findDefectRelations(Defect defect) {
-        List<Relation> foundRelations = new ArrayList<>();
-        for (Relation relation : relations) {
-            if ((relation.getType() == RelationTypeEnum.STORY_DEFECT
-                    || relation.getType() == RelationTypeEnum.DEFECT_FOUND
-                    || relation.getType() == RelationTypeEnum.FIXES_DEFECT)
-                    && relation.getSubordinateId() == defect.getId()) {
-                foundRelations.add(relation);
-            }
-        }
-        return foundRelations;
-    }
-
-    //TODO объединить методы рестора связей
-    public void restoreFeatureStoryRelations(UniversalModelService<Feature> featureService, UniversalModelService<Story> storyService) {
-        for (Relation relation : relations) {
-            if (relation.getType() == RelationTypeEnum.FEATURE_STORY) {
-                Feature feature = featureService.findById(relation.getMainId());
-                Story story = storyService.findById(relation.getSubordinateId());
-                feature.addRelatedElement(feature.getRelatedStories(), story);
-                story.addRelatedElement(story.getRelatedFeatures(), feature);
-            }
-        }
-    }
-
-    public void restoreStoryTaskRelations(UniversalModelService<Story> storyService, UniversalModelService<Task> taskService) {
-        for (Relation relation : relations) {
-            if (relation.getType() == RelationTypeEnum.STORY_TASK) {
-                Story story = storyService.findById(relation.getMainId());
-                Task task = taskService.findById(relation.getSubordinateId());
-                story.addRelatedElement(story.getRelatedTasks(), task);
-                task.addRelatedElement(task.getRelatedStories(), story);
-            }
-        }
-    }
-
-    public void restoreStoryDefectRelations(UniversalModelService<Story> storyService, UniversalModelService<Defect> defectService) {
-        for (Relation relation : relations) {
-            if (relation.getType() == RelationTypeEnum.STORY_DEFECT) {
-                Story story = storyService.findById(relation.getMainId());
-                Defect defect = defectService.findById(relation.getSubordinateId());
-                story.addRelatedElement(story.getRelatedDefects(), defect);
-                defect.addRelatedElement(defect.getRelatedStories(), story);
-            }
-        }
-    }
-
-    public void restoreParentTaskRelations(UniversalModelService<Task> taskServiceMain, UniversalModelService<Task> taskServiceSub) {
-        for (Relation relation : relations) {
-            if (relation.getType() == RelationTypeEnum.PARENT_TASK) {
-                Task taskMain = taskServiceMain.findById(relation.getMainId());
-                Task taskSub = taskServiceSub.findById(relation.getSubordinateId());
-                taskMain.addRelatedElement(taskMain.getRelatedTasks(), taskSub);
-                taskSub.addRelatedElement(taskSub.getRelatedTasks(), taskMain);
-            }
-        }
-    }
-
-    public void restoreBlockTaskRelations(UniversalModelService<Task> taskServiceMain, UniversalModelService<Task> taskServiceSub) {
-        for (Relation relation : relations) {
-            if (relation.getType() == RelationTypeEnum.BLOCKS) {
-                Task taskMain = taskServiceMain.findById(relation.getMainId());
-                Task taskSub = taskServiceSub.findById(relation.getSubordinateId());
-                taskMain.addRelatedElement(taskMain.getRelatedTasks(), taskSub);
-                taskSub.addRelatedElement(taskSub.getRelatedTasks(), taskMain);
-            }
-        }
-    }
-
-    public void restoreRelatedToTaskRelations(UniversalModelService<Task> taskServiceMain, UniversalModelService<Task> taskServiceSub) {
-        for (Relation relation : relations) {
-            if (relation.getType() == RelationTypeEnum.RELATED_TO) {
-                Task taskMain = taskServiceMain.findById(relation.getMainId());
-                Task taskSub = taskServiceSub.findById(relation.getSubordinateId());
-                taskMain.addRelatedElement(taskMain.getRelatedTasks(), taskSub);
-                taskSub.addRelatedElement(taskSub.getRelatedTasks(), taskMain);
-            }
-        }
-    }
-
-    public void restoreRelatedTaskRelations(UniversalModelService<Task> taskService, UniversalModelService<Defect> defectService) {
-        for (Relation relation : relations) {
-            if (relation.getType() == RelationTypeEnum.DEFECT_FOUND) {
-                Task task = taskService.findById(relation.getMainId());
-                Defect defect = defectService.findById(relation.getSubordinateId());
-                task.addRelatedElement(task.getRelatedDefects(), defect);
-                defect.addRelatedElement(defect.getRelatedTasks(), task);
-            }
-        }
-    }
-
-    public void restoreFixesTaskRelations(UniversalModelService<Task> taskService, UniversalModelService<Defect> defectService) {
-        for (Relation relation : relations) {
-            if (relation.getType() == RelationTypeEnum.FIXES_DEFECT) {
-                Task task = taskService.findById(relation.getMainId());
-                Defect defect = defectService.findById(relation.getSubordinateId());
-                task.addRelatedElement(task.getRelatedDefects(), defect);
-                defect.addRelatedElement(defect.getRelatedTasks(), task);
-            }
+            createRelations(relation);
         }
     }
 
     public void saveRelationToJson(List<Relation> relations) throws IOException {
-        jsonRelationStorage.saveRelations(relations);
+        storage.saveRelations(relations);
     }
 
-    public void load(List<Relation> loadRelations) {
-        id = 1;
-        for (Relation relation : loadRelations) {
-            relations.add(relation);
-            if (relation.getId() >= id) {
-                id = relation.getId() + 1;
+    public void load() throws IOException {
+        List<Relation> loadedElements = storage.load();
+        int nextId = 1;
+        for (Relation relation : loadedElements) {
+            if (relation.getId() >= nextId) {
+                nextId = relation.getId() + 1;
             }
         }
+        relations.addAll(loadedElements);
+        id = nextId;
     }
 }

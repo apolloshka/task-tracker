@@ -208,15 +208,11 @@
     2. Ввести:
        Id: 5
        Вывод в консоли:
-       Exception in thread "main" exception.InvalidElementException: Элемент с id = 5 не найден
-       at service.UniversalModelService.findById (UniversalModelService.java:66)
-       at service.ConsoleService.findTaskById (ConsoleService.java:380)
-       at service.ConsoleService.run (ConsoleService.java:64)
-       at Main.main (Main.java:102)
+       Задачи с id = 5 не найден(-а)
 
-Process finished with exit code 1
+**Ожидаемый результат:** Вывод сообщения, продолжение работы программы, вывод меню, с которым работал пользователь
 
-**Фактический результат: авария!!**
+**Фактический результат:**  соответствует ожиданию
 
 8. Поиск задачи по названию
    Предусловие: список задач содержит задачи пункта 2 и 5
@@ -853,15 +849,11 @@ Process finished with exit code 1
     2. Ввести:
        Id: 5
        Вывод в консоли:
-       Exception in thread "main" exception.InvalidElementException: Элемент с id = 5 не найден
-       at service.UniversalModelService.findById (UniversalModelService.java:66)
-       at service.ConsoleService.findTaskById (ConsoleService.java:380)
-       at service.ConsoleService.run (ConsoleService.java:64)
-       at Main.main (Main.java:102)
+       Истории с id = 5 не найден(-а)
 
-Process finished with exit code 1
+**Ожидаемый результат:** Вывод сообщения, продолжение работы программы, вывод меню, с которым работал пользователь
 
-**Фактический результат: авария!!**
+**Фактический результат:**  соответствует ожиданию
 
 25. Поиск истории по названию
     Предусловие: список историй содержит истории пункта 19 и 22
@@ -1482,15 +1474,11 @@ Process finished with exit code 1
     2. Ввести:
        Id: 5
        Вывод в консоли:
-       Exception in thread "main" exception.InvalidElementException: Элемент с id = 5 не найден
-       at service.UniversalModelService.findById (UniversalModelService.java:66)
-       at service.ConsoleService.findTaskById (ConsoleService.java:380)
-       at service.ConsoleService.run (ConsoleService.java:64)
-       at Main.main (Main.java:102)
+       Дефекты с id = 32 не найден(-а)
 
-Process finished with exit code 1
+**Ожидаемый результат:** Вывод сообщения, продолжение работы программы, вывод меню, с которым работал пользователь
 
-**Фактический результат: авария!!**
+**Фактический результат:**  соответствует ожиданию
 
 42. Поиск дефекта по названию
     Предусловие: список дефектов содержит дефекты из пункта 36 и 39
@@ -2070,15 +2058,11 @@ Process finished with exit code 1
     2. Ввести:
        Id: 5
        Вывод в консоли:
-       Exception in thread "main" exception.InvalidElementException: Элемент с id = 5 не найден
-       at service.UniversalModelService.findById (UniversalModelService.java:66)
-       at service.ConsoleService.findTaskById (ConsoleService.java:380)
-       at service.ConsoleService.run (ConsoleService.java:64)
-       at Main.main (Main.java:102)
+       Фичи с id = 5 не найден(-а)
 
-Process finished with exit code 1
+**Ожидаемый результат:** Вывод сообщения, продолжение работы программы, вывод меню, с которым работал пользователь
 
-**Фактический результат: авария!!**
+**Фактический результат:** соответствует ожиданию
 
 59. Поиск фичи по названию
     Предусловие: список фичей содержит фичи пункта 53 и 56
@@ -3323,20 +3307,12 @@ relations.json добавлена связь элементов
        Выберите id дефекта, который описывает задачу с id = 5
     4. Ввести: 1
        Вывод в консоли:
-       Exception in thread "main" exception.InvalidElementException: Связь уже существует
-       at service.RelationService.addRelation (RelationService.java:36)
-       at service.ConsoleService.saveRelation (ConsoleService.java:694)
-       at service.ConsoleService.relationFixesToTask (ConsoleService.java:689)
-       at service.ConsoleService.createRelation (ConsoleService.java:293)
-       at service.ConsoleService.run (ConsoleService.java:168)
-       at Main.main (Main.java:102)
-
-       Process finished with exit code 1
+       Связь уже существует
 
 **Ожидаемый результат:**
 «Связь уже существует», в JSON и консоли ровно одна BLOCKS (5,1).
 
-**Фактический результат:** не соответсвует ожиданию (авария)
+**Фактический результат:** соответствует ожиданию
 
 78. Создание связи с несуществующим id элемента
 
@@ -3413,7 +3389,18 @@ Process finished with exit code 1
 
 82. Создание несуществующего типа связи
 
-**Ожидаемый результат:** сообщение **Фактический результат:** выход в основное меню
+Шаги:
+
+    1.Запустить Main; выбрать в меню 5, выбрать в подменю 1
+    Вывод в консоли: 
+        Выберите один из типов связи: [FEATURE_STORY, STORY_TASK, STORY_DEFECT, PARENT_TASK, BLOCKS, RELATED_TO, DEFECT_FOUND, FIXES_DEFECT]
+        Если хотите отменить создание связи, введите /cancel:
+        Тип связи:
+    2. Ввести: абракадабра
+    Вывод в консоли: Неизвестный тип связи
+
+**Ожидаемый результат:** сообщение о неизвестном типе связи и выход в меню, с которым работал пользователь **Фактический
+результат:** соответсвует ожиданию
 
 83. Связь задачи с самой собой
 
@@ -3456,18 +3443,17 @@ at Main.main (Main.java:102)
     2. Выбрать в подменю несуществующую команду (например, 7)
        Вывод в консоли:
        Неизвестная команда
-       0 - Выход из приложения
-       1 - Работа с задачами
-       2 - Работа с историями
-       3 - Работа с дефектами
-       4 - Работа с фичами
-       5 - Работа со связями
+       0 - Вернуться к главному меню
+       1 - Создать связь
+       2 - Показать все связи
+       3 - Удалить связь
+       4 - Изменить связь
        Введите команду:
 
 **Ожидаемый результат:** сообщение о вводе неправильной команды "Неизвестная команда",
 вывод подменю
 
-**Фактический результат:** не соответсвует ожиданию
+**Фактический результат:** соответсвует ожиданию
 
 87. Изменение несуществующей связи
 

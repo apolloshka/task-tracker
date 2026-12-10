@@ -1,12 +1,18 @@
 package service;
 
+import java.util.ResourceBundle;
 import java.util.Scanner;
 
-public class InputService {
-    private final Scanner scanner;
+import static config.PrintServiceConfig.getPrintService;
+import static config.ScannerServiceConfig.getScannerService;
 
-    public InputService(Scanner scanner) {
-        this.scanner = scanner;
+public class InputService {
+    private static final Scanner scanner = getScannerService();
+    private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
+    private static final PrintService printService = getPrintService();
+
+    public InputService() {
+        ;
     }
 
     public String readString() {
@@ -19,7 +25,7 @@ public class InputService {
             try {
                 return Integer.parseInt(number);
             } catch (NumberFormatException e) {
-                System.out.println("Введите число: ");
+                printService.printMessage(messages.getString("enter.number"));
             }
         }
     }
