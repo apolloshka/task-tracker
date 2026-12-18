@@ -4,6 +4,7 @@ import enums.ModelEnum;
 import enums.RelationTypeEnum;
 import exception.ElementNotFoundException;
 import exception.InvalidElementException;
+import exception.InvalidJsonException;
 import model.Element;
 import model.Relation;
 
@@ -11,14 +12,14 @@ import java.io.IOException;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.ResourceBundle;
 
-import static config.InputServiceConfig.getInputService;
-import static config.PrintServiceConfig.getPrintService;
+import static config.ConsoleServiceConfig.getInputService;
+import static config.ConsoleServiceConfig.getPrintService;
 import static config.RelationServiceConfig.getRelationService;
 import static config.UniversalModelServiceConfig.getMap;
 import static constants.UpdateElement.*;
-import static enums.ModelEnum.getCommandMap;
 
 public class ConsoleService {
     private static final InputService inputService = getInputService();
@@ -26,35 +27,39 @@ public class ConsoleService {
     private static final RelationService relationService = getRelationService();
     private static final Map<ModelEnum, UniversalModelService<?>> serviceMap = getMap();
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
-    private static final Map<Integer, ModelEnum> commandMap = getCommandMap();
     private static final int EXIT = 0;
     private static final int RELATION = 5;
-    private static final int CANCEL_TO_DELETE_OR_UPDATE = 0;
+    private static final int CANCEL_OPERATION = 0;
+    private static final String CANCEL = "/cancel";
 
     public ConsoleService() {
     }
 
     public void run() {
-        while (true) {
-            printService.printMenu();
-            try {
-                int command = inputService.readInt();
-                if (EXIT == command) {
-                    break;
+        validateRelation();
+        try {
+            while (true) {
+                printService.printMenu();
+                try {
+                    int command = inputService.readInt();
+                    if (EXIT == command) {
+                        break;
+                    }
+                    if (RELATION == command) {
+                        relationMenu();
+                        continue;
+                    }
+                    if (null == ModelEnum.getEnum(command)) {
+                        printService.printMessage(messages.getString("unknown.command"));
+                        continue;
+                    }
+                    elementMenu(ModelEnum.getEnum(command));
+                } catch (InvalidElementException | ElementNotFoundException e) {
+                    printService.printMessage(e.getMessage());
                 }
-                if (RELATION == command) {
-                    relationMenu();
-                    continue;
-                }
-                ModelEnum model = commandMap.get(command);
-                if (null == model) {
-                    printService.printMessage(messages.getString("unknown.command"));
-                    continue;
-                }
-                elementMenu(model);
-            } catch (InvalidElementException | ElementNotFoundException e) {
-                printService.printMessage(e.getMessage());
             }
+        } catch (NoSuchElementException e) {
+            printService.printMessage(messages.getString("exit"));
         }
     }
 
@@ -88,7 +93,7 @@ public class ConsoleService {
                     default:
                         printService.printMessage(messages.getString("unknown.command"));
                 }
-            } catch (InvalidElementException | ElementNotFoundException e) {
+            } catch (InvalidElementException | ElementNotFoundException | InvalidJsonException e) {
                 printService.printMessage(e.getMessage());
             }
         }
@@ -117,7 +122,7 @@ public class ConsoleService {
                     default:
                         printService.printMessage(messages.getString("unknown.command"));
                 }
-            } catch (InvalidElementException | ElementNotFoundException e) {
+            } catch (InvalidElementException | ElementNotFoundException | InvalidJsonException e) {
                 printService.printMessage(e.getMessage());
             }
         }
@@ -126,6 +131,9 @@ public class ConsoleService {
     private void showAllElements(ModelEnum modelType) {
         UniversalModelService<?> service = serviceMap.get(modelType);
         List<? extends Element> elements = service.getAll();
+        if (elements.isEmpty()) {
+            printService.printMessage(MessageFormat.format(messages.getString("empty.elements.list"), modelType.getName()));
+        }
         for (Element element : elements) {
             Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(relationService.findRelations(element, modelType), element, modelType);
             printService.printElement(element, mapElementRelation, modelType);
@@ -136,28 +144,29 @@ public class ConsoleService {
         printService.printAllRelations(relationService.getRelations());
     }
 
-    //TODO подумать как реализовать метод без приведения типа
+    //TODO подумать как реализовать метод без приведения типа и куда вынести проверку на отмену создания
     private <T extends Element> void createElement(ModelEnum modelType, T element) {
         UniversalModelService<T> service = (UniversalModelService<T>) serviceMap.get(modelType);
-        printService.printEnterTitle();
-        String title = inputService.readString();
-        if (title.equals("/cancel")) {
-            printService.printMessage(messages.getString("cancel.create"));
-            return;
-        }
-        printService.printEnterDescription();
-        String description = inputService.readString();
-        if (description.equals("/cancel")) {
-            printService.printMessage(messages.getString("cancel.create"));
-            return;
-        }
-        element.setTitle(title);
-        element.setDescription(description);
         try {
+            printService.printEnterTitle();
+            String title = inputService.readString();
+            if (title.equals(CANCEL)) {
+                printService.printMessage(messages.getString("cancel.create"));
+                return;
+            }
+            service.validateTitle(title);
+            printService.printEnterDescription();
+            String description = inputService.readString();
+            if (description.equals(CANCEL)) {
+                printService.printMessage(messages.getString("cancel.create"));
+                return;
+            }
+            element.setTitle(title.trim());
+            element.setDescription(description.trim());
             service.add(element);
             service.save();
             printService.printMessage(modelType.getName() + " добавлен(-а)");
-        } catch (InvalidElementException e) {
+        } catch (InvalidElementException | InvalidJsonException e) {
             printService.printMessage(e.getMessage());
         } catch (IOException e) {
             printService.printMessage(messages.getString("no.element.to.save"));
@@ -168,53 +177,60 @@ public class ConsoleService {
         printService.printRelationTypes(relationService.getRelationType());
         printService.printEnterRelation();
         String type = inputService.readString();
-        RelationTypeEnum relationType;
-        if (type.equals("/cancel")) {
+        if (type.equals(CANCEL)) {
             printService.printMessage(messages.getString("cancel.create"));
             return;
         }
+        RelationTypeEnum relationType;
         try {
             relationType = RelationTypeEnum.valueOf(type);
         } catch (IllegalArgumentException e) {
             printService.printMessage(messages.getString("unknown.relation.type"));
             return;
         }
-        createRelation(relationType, relationType.getModelEnumMain(), relationType.getModelEnumSub());
+        createRelation(relationType, relationType.getMainModel(), relationType.getSubModel());
     }
 
     private void deleteElement(ModelEnum modelType) {
         printService.printMessage(messages.getString("element.id.delete"));
         int numId = inputService.readInt();
-        if (CANCEL_TO_DELETE_OR_UPDATE == numId) {
+        if (CANCEL_OPERATION == numId) {
             printService.printMessage(messages.getString("cancel.delete"));
             return;
         }
-        UniversalModelService<?> service = serviceMap.get(modelType);
         try {
+            UniversalModelService<?> service = serviceMap.get(modelType);
+            Element element = service.findById(numId);
+            List<Relation> relations = relationService.findRelations(element, modelType);
+            for (Relation relation : relations) {
+                relationService.deleteRelation(relation.getId());
+            }
+            relationService.save();
             service.delete(numId);
             service.save();
             printService.printMessage(MessageFormat.format(messages.getString("success.element.delete"), modelType.getName(), numId));
-        } catch (ElementNotFoundException e) {
+        } catch (ElementNotFoundException | InvalidJsonException e) {
             printService.printMessage(e.getMessage());
         } catch (IOException e) {
             printService.printMessage(messages.getString("no.element.to.delete"));
         }
     }
 
+    //TODO вынести валидацию
     private void updateElement(ModelEnum modelType) {
-        UniversalModelService<?> service = serviceMap.get(modelType);
-        if (service.getAll().isEmpty()) {
-            printService.printMessage(messages.getString("no.element.to.change"));
-            return;
-        }
-        showAllElements(service.getModelType());
-        printService.printMessage(messages.getString("element.id.update"));
-        int id = inputService.readInt();
-        if (CANCEL_TO_DELETE_OR_UPDATE == id) {
-            printService.printMessage(messages.getString("cancel.update"));
-            return;
-        }
         try {
+            UniversalModelService<?> service = serviceMap.get(modelType);
+            if (service.getAll().isEmpty()) {
+                printService.printMessage(messages.getString("no.element.to.change"));
+                return;
+            }
+            showAllElements(service.getModelType());
+            printService.printMessage(messages.getString("element.id.update"));
+            int id = inputService.readInt();
+            if (CANCEL_OPERATION == id) {
+                printService.printMessage(messages.getString("cancel.update"));
+                return;
+            }
             service.findById(id);
             printService.printUpdateMenu();
             int command = inputService.readInt();
@@ -223,17 +239,26 @@ public class ConsoleService {
                 return;
             }
             String value = readUpdateValue(command);
+            if (value.equals(CANCEL)) {
+                printService.printMessage(messages.getString("cancel.update"));
+                return;
+            }
             String newTitle = null;
             String newDescription = null;
             if (TITLE == command) {
+                service.validateTitle(value);
                 newTitle = value;
+                service.update(id, newTitle, newDescription);
+                service.save();
+                printService.printMessage(messages.getString("update.title"));
             } else {
+                service.validateDescription(value);
                 newDescription = value;
+                service.update(id, newTitle, newDescription);
+                service.save();
+                printService.printMessage(messages.getString("update.description"));
             }
-            service.update(id, newTitle, newDescription);
-            service.save();
-            printService.printMessage(messages.getString("update.element"));
-        } catch (ElementNotFoundException e) {
+        } catch (ElementNotFoundException | InvalidJsonException e) {
             printService.printMessage(e.getMessage());
         } catch (IOException e) {
             printService.printMessage(messages.getString("not.success.to.update"));
@@ -242,22 +267,22 @@ public class ConsoleService {
 
     private void deleteRelation() {
         List<Relation> allRelations = relationService.getRelations();
-        if (allRelations.isEmpty()) {
-            printService.printMessage(messages.getString("no.relations.to.delete"));
-            return;
-        }
-        printService.printAllRelations(allRelations);
-        printService.printMessage(messages.getString("relation.id.delete"));
-        int numId = inputService.readInt();
-        if (CANCEL_TO_DELETE_OR_UPDATE == numId) {
-            printService.printMessage(messages.getString("cancel.delete"));
-            return;
-        }
         try {
+            if (allRelations.isEmpty()) {
+                printService.printMessage(messages.getString("no.relations.to.delete"));
+                return;
+            }
+            printService.printAllRelations(allRelations);
+            printService.printMessage(messages.getString("relation.id.delete"));
+            int numId = inputService.readInt();
+            if (CANCEL_OPERATION == numId) {
+                printService.printMessage(messages.getString("cancel.delete"));
+                return;
+            }
             relationService.deleteRelation(numId);
-            relationService.saveRelationToJson(relationService.getRelations());
+            relationService.save();
             printService.printMessage(MessageFormat.format(messages.getString("relation.deleted"), numId));
-        } catch (ElementNotFoundException e) {
+        } catch (ElementNotFoundException | InvalidJsonException e) {
             printService.printMessage(e.getMessage());
         } catch (IOException e) {
             printService.printMessage(messages.getString("not.success.to.delete.relation"));
@@ -265,66 +290,79 @@ public class ConsoleService {
     }
 
     private void findById(ModelEnum modelType) {
-        printService.printMessage(messages.getString("element.id.search"));
-        int id = inputService.readInt();
-        if (CANCEL_TO_DELETE_OR_UPDATE == id) {
-            printService.printMessage(messages.getString("cancel.search.by.id"));
-            return;
+        try {
+            printService.printMessage(messages.getString("element.id.search"));
+            int id = inputService.readInt();
+            if (CANCEL_OPERATION == id) {
+                printService.printMessage(messages.getString("cancel.search.by.id"));
+                return;
+            }
+            UniversalModelService<?> service = serviceMap.get(modelType);
+            Element element = service.findById(id);
+            Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(relationService.findRelations(element, modelType), element, modelType);
+            printService.printElement(element, mapElementRelation, modelType);
+        } catch (ElementNotFoundException | InvalidJsonException e) {
+            printService.printMessage(e.getMessage());
         }
-        UniversalModelService<?> service = serviceMap.get(modelType);
-        Element element = service.findById(id);
-        Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(relationService.findRelations(element, modelType), element, modelType);
-        printService.printElement(element, mapElementRelation, modelType);
     }
 
+    //TODO неправильная работа метода поиска по названию
     private void findElementsByTitle(ModelEnum modelType) {
-        printService.printMessage(messages.getString("element.title.search"));
-        String title = inputService.readString();
-        if (title.equals("/cancel")) {
-            printService.printMessage(messages.getString("cancel.search.by.title"));
-            return;
-        }
-        UniversalModelService<?> service = serviceMap.get(modelType);
-        List<? extends Element> foundElements = service.findByTitle(title);
-        if (foundElements.isEmpty()) {
-            printService.printMessage(MessageFormat.format(messages.getString("elements.this.title.not.found"), modelType.getName()));
-        } else {
-            showAllElements(modelType);
+        try {
+            printService.printMessage(messages.getString("element.title.search"));
+            String title = inputService.readString();
+            if (title.equals(CANCEL)) {
+                printService.printMessage(messages.getString("cancel.search.by.title"));
+                return;
+            }
+            UniversalModelService<?> service = serviceMap.get(modelType);
+            List<? extends Element> foundElements = service.findByTitle(title);
+            if (foundElements.isEmpty()) {
+                printService.printMessage(MessageFormat.format(messages.getString("elements.this.title.not.found"), modelType.getName()));
+            } else {
+                for (Element element : foundElements) {
+                    Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(relationService.findRelations(element, modelType), element, modelType);
+                    printService.printElement(element, mapElementRelation, modelType);
+                }
+            }
+        } catch (ElementNotFoundException | InvalidJsonException e) {
+            printService.printMessage(e.getMessage());
         }
     }
 
     private void updateRelation() {
-        List<Relation> allRelations = relationService.getRelations();
-        if (allRelations.isEmpty()) {
-            printService.printMessage(messages.getString("no.relation.to.change"));
-            return;
-        }
-        printService.printAllRelations(allRelations);
-        printService.printMessage(messages.getString("relation.update"));
-        int numId = inputService.readInt();
-        if (CANCEL_TO_DELETE_OR_UPDATE == numId) {
-            printService.printMessage(messages.getString("cancel.update"));
-            return;
-        }
-        printService.printUpdateRelationMenu();
-        int num = inputService.readInt();
-        if (MAIN != num && SUB != num) {
-            printService.printMessage(messages.getString("unknown.command"));
-            return;
-        }
-        int value = readUpdateIdValue(num);
-        int newMAIN = 0;
-        int newSUB = 0;
-        if (MAIN == num) {
-            newMAIN = value;
-        } else {
-            newSUB = value;
-        }
         try {
+            List<Relation> allRelations = relationService.getRelations();
+            if (allRelations.isEmpty()) {
+                printService.printMessage(messages.getString("no.relation.to.change"));
+                return;
+            }
+            printService.printAllRelations(allRelations);
+            printService.printMessage(messages.getString("relation.update"));
+            int numId = inputService.readInt();
+            if (CANCEL_OPERATION == numId) {
+                printService.printMessage(messages.getString("cancel.update"));
+                return;
+            }
+            relationService.findRelationById(numId);
+            printService.printUpdateRelationMenu();
+            int num = inputService.readInt();
+            if (MAIN != num && SUB != num) {
+                printService.printMessage(messages.getString("unknown.command"));
+                return;
+            }
+            int value = readUpdateIdValue(num);
+            int newMAIN = 0;
+            int newSUB = 0;
+            if (MAIN == num) {
+                newMAIN = value;
+            } else {
+                newSUB = value;
+            }
             relationService.updateRelation(numId, newMAIN, newSUB);
-            relationService.saveRelationToJson(relationService.getRelations());
+            relationService.save();
             printService.printMessage(messages.getString("success.update.relation"));
-        } catch (ElementNotFoundException | InvalidElementException e) {
+        } catch (ElementNotFoundException | InvalidElementException | InvalidJsonException e) {
             printService.printMessage(e.getMessage());
         } catch (IOException e) {
             printService.printMessage(messages.getString("not.success.to.update.relation"));
@@ -350,16 +388,41 @@ public class ConsoleService {
     }
 
     private void createRelation(RelationTypeEnum realtionType, ModelEnum modelTypeMain, ModelEnum modelTypeSub) {
-        UniversalModelService<?> serviceMain = serviceMap.get(modelTypeMain);
-        UniversalModelService<?> serviceSub = serviceMap.get(modelTypeSub);
-        showAllElements(serviceMain.getModelType());
-        printService.printMessage(MessageFormat.format(messages.getString("link.element.mainSub"), modelTypeMain.getName(), modelTypeSub.getName()));
-        int idMain = inputService.readInt();
-        showAllElements(serviceSub.getModelType());
-        printService.printMessage(MessageFormat.format(messages.getString("link.element.subMain"), modelTypeSub.getName(), modelTypeMain.getName(), idMain));
-        int idSub = inputService.readInt();
-        Relation relation = new Relation(realtionType, idMain, idSub);
-        relationService.createRelation(relation);
+        try {
+            UniversalModelService<?> serviceMain = serviceMap.get(modelTypeMain);
+            UniversalModelService<?> serviceSub = serviceMap.get(modelTypeSub);
+            showAllElements(serviceMain.getModelType());
+            printService.printMessage(MessageFormat.format(messages.getString("link.element.mainSub"), modelTypeMain.getName(), modelTypeSub.getName()));
+            int idMain = inputService.readInt();
+            serviceMain.findById(idMain);
+            showAllElements(serviceSub.getModelType());
+            printService.printMessage(MessageFormat.format(messages.getString("link.element.subMain"), modelTypeSub.getName(), modelTypeMain.getName(), idMain));
+            int idSub = inputService.readInt();
+            serviceSub.findById(idSub);
+            Relation relation = new Relation(realtionType, idMain, idSub);
+            relationService.createRelation(relation);
+            printService.printRelatedElement(relation);
+        } catch (InvalidJsonException e) {
+            printService.printMessage(e.getMessage());
+        } catch (IOException e) {
+            printService.printMessage(messages.getString("not.success.to.save.relation"));
+        }
+    }
+
+    private void validateRelation() {
+        List<Relation> relations;
+        try {
+            relations = relationService.getRelations();
+        } catch (InvalidJsonException e) {
+            return;
+        }
+        for (Relation relation : relations) {
+            try {
+                relationService.validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubordinateId());
+            } catch (ElementNotFoundException | InvalidElementException | InvalidJsonException e) {
+                printService.printMessage(MessageFormat.format(messages.getString("not.success.restore.relation"), relation.getId(), e.getMessage()));
+            }
+        }
     }
 }
 

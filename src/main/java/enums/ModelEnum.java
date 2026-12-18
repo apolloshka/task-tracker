@@ -28,7 +28,7 @@ public enum ModelEnum {
     }
 
     //TODO подумать над названием
-    public static Map<Integer, ModelEnum> getCommandMap() {
-        return commandMap;
+    public static ModelEnum getEnum(int command) {
+        return commandMap.get(command);
     }
 }

@@ -53,17 +53,19 @@ public class PrintService {
         printRelatedElements(mapElementRelation, modelType);
     }
 
-    //TODO много логики? нужно перенести в relationService?
     public void printRelatedElements(Map<Relation, Element> mapElementRelation, ModelEnum modelType) {
         for (ModelEnum model : ModelEnum.values()) {
+            if (! isRelatedModel(modelType, model)) {
+                continue;
+            }
             List<Relation> relations = new ArrayList<>();
             for (Relation relation : mapElementRelation.keySet()) {
                 RelationTypeEnum type = relation.getType();
                 ModelEnum relatedModel;
-                if (modelType == type.getModelEnumMain()) {
-                    relatedModel = type.getModelEnumSub();
+                if (modelType == type.getMainModel()) {
+                    relatedModel = type.getSubModel();
                 } else {
-                    relatedModel = type.getModelEnumMain();
+                    relatedModel = type.getMainModel();
                 }
                 if (relatedModel == model) {
                     relations.add(relation);
@@ -74,6 +76,18 @@ public class PrintService {
                 printRelatedElement(mapElementRelation.get(relation), model.getName(), relation);
             }
         }
+    }
+
+    private boolean isRelatedModel(ModelEnum modelMain, ModelEnum modelSub) {
+        for (RelationTypeEnum type : RelationTypeEnum.values()) {
+            if (type.getMainModel() == modelMain && type.getSubModel() == modelSub) {
+                return true;
+            }
+            if (type.getSubModel() == modelMain && type.getMainModel() == modelSub) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void printRelationType(ModelEnum modelType) {

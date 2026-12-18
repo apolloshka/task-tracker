@@ -1,25 +1,12 @@
-[ {
-  "id" : 1,
-  "title" : "Задача",
-  "description" : ""
-}, {
-  "id" : 2,
-  "title" : "1",
-  "description" : "1"
-}, {
-  "id" : 4,
-  "title" : "Задача",
-  "description" : ""
-}, {
-  "id" : 5,
-  "title" : "Задача",
-  "description" : ""
-}, {
-  "id" : 6,
-  "title" : "Новое название задачи",
-  "description" : ""
-}, {
-  "id" : 7,
-  "title" : "Задача2",
-  "description" : ""
-} ]
+[
+  {
+    "id": 2,
+    "title": "ygyg",
+    "description": ""
+  },
+  {
+    "id": 3,
+    "title": "Задача 3",
+    "description": ""
+  }
+]

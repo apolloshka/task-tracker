@@ -1,7 +1,5 @@
-[
-  {
-    "id": 1,
-    "title": "1",
-    "description": ""
-  }
-]
+[ {
+  "id" : 2,
+  "title" : "Фича2",
+  "description" : ""
+} ]

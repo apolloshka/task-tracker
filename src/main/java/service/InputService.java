@@ -3,8 +3,8 @@ package service;
 import java.util.ResourceBundle;
 import java.util.Scanner;
 
-import static config.PrintServiceConfig.getPrintService;
-import static config.ScannerServiceConfig.getScannerService;
+import static config.ConsoleServiceConfig.getPrintService;
+import static config.ConsoleServiceConfig.getScannerService;
 
 public class InputService {
     private static final Scanner scanner = getScannerService();
@@ -23,6 +23,14 @@ public class InputService {
         while (true) {
             String number = scanner.nextLine();
             try {
+                if (number.isBlank()) {
+                    printService.printMessage(messages.getString("unknown.command"));
+                    continue;
+                }
+                if ((Integer.parseInt(number) < 0) || (Integer.parseInt(number) == 0 && number.length() > 1)) {
+                    printService.printMessage(messages.getString("unknown.command"));
+                    continue;
+                }
                 return Integer.parseInt(number);
             } catch (NumberFormatException e) {
                 printService.printMessage(messages.getString("enter.number"));

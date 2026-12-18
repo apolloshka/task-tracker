@@ -2,7 +2,6 @@ package config;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import enums.ModelEnum;
 import model.Defect;
 import model.Feature;
@@ -11,20 +10,25 @@ import model.Task;
 import service.*;
 import storage.JsonStorage;
 
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import static config.MapperConfig.getMapper;
+
 public class UniversalModelServiceConfig {
-    private static final Map<ModelEnum, UniversalModelService<?>> serviceMap = new HashMap<>();
+    private static final Map<ModelEnum, UniversalModelService<?>> serviceMap = new EnumMap<>(ModelEnum.class);
     private static final String TASKS_JSON = "tasks.json";
     private static final String STORIES_JSON = "stories.json";
     private static final String DEFECTS_JSON = "defects.json";
     private static final String FEATURES_JSON = "features.json";
+    private static final ObjectMapper mapper = getMapper();
+
+    private UniversalModelServiceConfig() {
+    }
 
     static {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.enable(SerializationFeature.INDENT_OUTPUT);
         JsonStorage<Task> jsonTaskStorage = new JsonStorage<>(mapper, TASKS_JSON, new TypeReference<List<Task>>() {
         });
         JsonStorage<Story> jsonStoryStorage = new JsonStorage<>(mapper, STORIES_JSON, new TypeReference<List<Story>>() {
@@ -41,9 +45,18 @@ public class UniversalModelServiceConfig {
         serviceMap.put(storyService.getModelType(), storyService);
         serviceMap.put(defectService.getModelType(), defectService);
         serviceMap.put(featureService.getModelType(), featureService);
+        validateServiceMap();
     }
 
     public static Map<ModelEnum, UniversalModelService<?>> getMap() {
-        return serviceMap;
+        return Collections.unmodifiableMap(serviceMap);
+    }
+
+    private static void validateServiceMap() {
+        for (ModelEnum model : ModelEnum.values()) {
+            if (serviceMap.get(model) == null) {
+                throw new IllegalStateException("Отсутствует сервис " + model.getName());
+            }
+        }
     }
 }

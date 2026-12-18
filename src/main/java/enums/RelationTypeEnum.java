@@ -9,21 +9,20 @@ public enum RelationTypeEnum {
     RELATED_TO(ModelEnum.TASK, ModelEnum.TASK),
     DEFECT_FOUND(ModelEnum.TASK, ModelEnum.DEFECT),
     FIXES_DEFECT(ModelEnum.DEFECT, ModelEnum.TASK);
-    private final ModelEnum modelEnumMain;
-    private final ModelEnum modelEnumSub;
+    private final ModelEnum modelMain;
+    private final ModelEnum modelSub;
 
-    RelationTypeEnum(ModelEnum modelEnumMain, ModelEnum modelEnumSub) {
-        this.modelEnumMain = modelEnumMain;
-        this.modelEnumSub = modelEnumSub;
+    RelationTypeEnum(ModelEnum modelMain, ModelEnum modelSub) {
+        this.modelMain = modelMain;
+        this.modelSub = modelSub;
     }
 
-    //TODO нейминги!
-    public final ModelEnum getModelEnumMain() {
-        return modelEnumMain;
+    public ModelEnum getMainModel() {
+        return modelMain;
     }
 
-    public final ModelEnum getModelEnumSub() {
-        return modelEnumSub;
+    public ModelEnum getSubModel() {
+        return modelSub;
     }
 }
 
