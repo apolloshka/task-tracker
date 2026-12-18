@@ -103,7 +103,7 @@ public class PrintService {
     }
 
     public void printRelatedElement(Relation relation) {
-        printMessage(MessageFormat.format(messages.getString("print.related.elements"), relation.getId(), relation.getType(), relation.getMainId(), relation.getSubordinateId()));
+        printMessage(MessageFormat.format(messages.getString("print.related.elements"), relation.getId(), relation.getType(), relation.getMainId(), relation.getSubId()));
     }
 
     public void printAllRelations(List<Relation> relations) {

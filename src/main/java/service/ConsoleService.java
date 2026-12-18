@@ -418,7 +418,8 @@ public class ConsoleService {
         }
         for (Relation relation : relations) {
             try {
-                relationService.validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubordinateId());
+                relationService.validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubId());
+                relationService.linkRelation(relation);
             } catch (ElementNotFoundException | InvalidElementException | InvalidJsonException e) {
                 printService.printMessage(MessageFormat.format(messages.getString("not.success.restore.relation"), relation.getId(), e.getMessage()));
             }

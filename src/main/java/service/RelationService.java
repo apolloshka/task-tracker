@@ -7,11 +7,13 @@ import exception.InvalidElementException;
 import exception.InvalidJsonException;
 import model.Element;
 import model.Relation;
+import service.relationProcessor.RelationStrategy;
 import storage.JsonStorage;
 
 import java.io.IOException;
 import java.util.*;
 
+import static config.RelationStrategyConfig.getRelationStrategies;
 import static config.UniversalModelServiceConfig.getMap;
 
 public class RelationService {
@@ -19,6 +21,7 @@ public class RelationService {
     private final List<Relation> relations;
     private final JsonStorage<Relation> storage;
     private final Map<ModelEnum, UniversalModelService<?>> serviceMap = getMap();
+    private final Map<RelationTypeEnum, RelationStrategy> relationStrategies = getRelationStrategies();
     private final String RELATION = "Связь";
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
     private boolean loadedRelation = false;
@@ -49,18 +52,52 @@ public class RelationService {
         validateLoad();
         for (Relation existRelation : relations) {
             if (existRelation.getType() == relation.getType() && existRelation.getMainId() == relation.getMainId()
-                    && existRelation.getSubordinateId() == relation.getSubordinateId()) {
+                    && existRelation.getSubId() == relation.getSubId()) {
                 throw new InvalidElementException(messages.getString("relation.exist"));
             }
         }
-        validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubordinateId());
+        validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubId());
         addRelation(relation);
         save();
+        linkRelation(relation);
     }
 
     public void deleteRelation(int id) {
         Relation relation = findRelationById(id);
         relations.remove(relation);
+        unLink(relation);
+    }
+
+    private void deleteFromMapElements(Relation relation) {
+        RelationTypeEnum type = relation.getType();
+        RelationStrategy strategy = relationStrategies.get(type);
+        UniversalModelService<?> serviceMain = serviceMap.get(type.getMainModel());
+        UniversalModelService<?> serviceSub = serviceMap.get(type.getSubModel());
+        strategy.deleteLinkElements(relation, serviceMain, serviceSub);
+    }
+
+    private boolean hasRelation(Relation deletedRelation) {
+        RelationTypeEnum deletedType = deletedRelation.getType();
+        for (Relation relation : relations) {
+            if (relation == deletedRelation) {
+                continue;
+            }
+            RelationTypeEnum type = relation.getType();
+            boolean hasRelationMain =
+                    type.getMainModel() == deletedType.getMainModel()
+                            && type.getSubModel() == deletedType.getSubModel()
+                            && relation.getMainId() == deletedRelation.getMainId()
+                            && relation.getSubId() == deletedRelation.getSubId();
+            boolean hasRelationSub =
+                    type.getMainModel() == deletedType.getSubModel()
+                            && type.getSubModel() == deletedType.getMainModel()
+                            && relation.getMainId() == deletedRelation.getSubId()
+                            && relation.getSubId() == deletedRelation.getMainId();
+            if (hasRelationMain || hasRelationSub) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public Relation findRelationById(int id) {
@@ -73,39 +110,58 @@ public class RelationService {
         throw new ElementNotFoundException(RELATION, id);
     }
 
-    public void updateRelation(int id, int mainId, int subordinateId) {
+    public void updateRelation(int id, int mainId, int subId) {
         Relation relation = findRelationById(id);
-        if (CURRENT_ID == mainId && CURRENT_ID == subordinateId) {
+        if (CURRENT_ID == mainId && CURRENT_ID == subId) {
             throw new InvalidElementException(messages.getString("not.data.to.update"));
         }
         if (CURRENT_ID == mainId) {
             mainId = relation.getMainId();
         }
-        if (CURRENT_ID == subordinateId) {
-            subordinateId = relation.getSubordinateId();
+        if (CURRENT_ID == subId) {
+            subId = relation.getSubId();
         }
         if (mainId == relation.getMainId()
-                && subordinateId == relation.getSubordinateId()) {
+                && subId == relation.getSubId()) {
             throw new InvalidElementException(
                     messages.getString("relation.update.unchanged"));
         }
         RelationTypeEnum type = relation.getType();
-        validateRelationEndpoints(type, mainId, subordinateId);
+        validateRelationEndpoints(type, mainId, subId);
         for (Relation existingRelation : relations) {
             if (existingRelation == relation) {
                 continue;
             }
             if (existingRelation.getType() == type && existingRelation.getMainId() == mainId
-                    && existingRelation.getSubordinateId() == subordinateId) {
+                    && existingRelation.getSubId() == subId) {
                 throw new InvalidElementException(messages.getString("relation.exist"));
             }
         }
-        if (CURRENT_ID != mainId) {
-            relation.setMainId(mainId);
+        unLink(relation);
+        relation.setMainId(mainId);
+        relation.setSubId(subId);
+        linkRelation(relation);
+    }
+
+    private void unLink(Relation relation) {
+        if (! hasRelation(relation)) {
+            try {
+                deleteFromMapElements(relation);
+            } catch (ElementNotFoundException e) {
+                return;
+            }
         }
-        if (CURRENT_ID != subordinateId) {
-            relation.setSubordinateId(subordinateId);
+    }
+
+    public void linkRelation(Relation relation) {
+        RelationTypeEnum type = relation.getType();
+        RelationStrategy strategy = relationStrategies.get(type);
+        if (strategy == null) {
+            return;
         }
+        UniversalModelService<?> serviceMain = serviceMap.get(type.getMainModel());
+        UniversalModelService<?> serviceSub = serviceMap.get(type.getSubModel());
+        strategy.linkElements(relation, serviceMain, serviceSub);
     }
 
     public List<Relation> findRelations(Element element, ModelEnum modelType) {
@@ -114,7 +170,7 @@ public class RelationService {
         for (Relation relation : relations) {
             RelationTypeEnum type = relation.getType();
             if ((type.getMainModel() == modelType && relation.getMainId() == element.getId())
-                    || (type.getSubModel() == modelType && relation.getSubordinateId() == element.getId())) {
+                    || (type.getSubModel() == modelType && relation.getSubId() == element.getId())) {
                 foundRelations.add(relation);
             }
         }
@@ -130,8 +186,8 @@ public class RelationService {
             int relatedId;
             if (type.getMainModel() == modelType && relation.getMainId() == element.getId()) {
                 relatedModel = type.getSubModel();
-                relatedId = relation.getSubordinateId();
-            } else if (type.getSubModel() == modelType && relation.getSubordinateId() == element.getId()) {
+                relatedId = relation.getSubId();
+            } else if (type.getSubModel() == modelType && relation.getSubId() == element.getId()) {
                 relatedModel = type.getMainModel();
                 relatedId = relation.getMainId();
             } else {

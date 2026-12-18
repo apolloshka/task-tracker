@@ -6,7 +6,7 @@ import service.PrintService;
 
 import java.util.Scanner;
 
-public class ConsoleServiceConfig {
+public final class ConsoleServiceConfig {
     private static final Scanner scannerService = new Scanner(System.in);
     private static final PrintService printService = new PrintService();
     private static final InputService inputService = new InputService();

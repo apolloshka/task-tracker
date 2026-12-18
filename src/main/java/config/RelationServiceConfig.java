@@ -10,7 +10,7 @@ import java.util.List;
 
 import static config.MapperConfig.getMapper;
 
-public class RelationServiceConfig {
+public final class RelationServiceConfig {
     private static final RelationService relationService;
     private static final ObjectMapper mapper = getMapper();
     private static final String RELATIONS_JSON = "relations.json";

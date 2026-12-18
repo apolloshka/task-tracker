@@ -17,7 +17,7 @@ import java.util.Map;
 
 import static config.MapperConfig.getMapper;
 
-public class UniversalModelServiceConfig {
+public final class UniversalModelServiceConfig {
     private static final Map<ModelEnum, UniversalModelService<?>> serviceMap = new EnumMap<>(ModelEnum.class);
     private static final String TASKS_JSON = "tasks.json";
     private static final String STORIES_JSON = "stories.json";
