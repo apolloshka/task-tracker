@@ -1,24 +1,20 @@
 package service.relationProcessor;
 
 import model.Feature;
-import model.Relation;
 import model.Story;
-import service.UniversalModelService;
 
-public class RelationFeatureStory implements RelationStrategy {
+public class RelationFeatureStory implements RelationStrategy<Feature, Story> {
     @Override
-    public void linkElements(Relation relation, UniversalModelService<?> serviceMain, UniversalModelService<?> serviceSub) {
-        Feature elementMain = (Feature) serviceMain.findById(relation.getMainId());
-        Story elementSub = (Story) serviceSub.findById(relation.getSubId());
+    public boolean linkElements(Feature elementMain, Story elementSub) {
         elementMain.addRelatedElement(elementMain.getRelatedStories(), elementSub);
         elementSub.addRelatedElement(elementSub.getRelatedFeatures(), elementMain);
+        return true;
     }
 
     @Override
-    public void deleteLinkElements(Relation relation, UniversalModelService<?> serviceMain, UniversalModelService<?> serviceSub) {
-        Feature elementMain = (Feature) serviceMain.findById(relation.getMainId());
-        Story elementSub = (Story) serviceSub.findById(relation.getSubId());
+    public boolean deleteLinkElements(Feature elementMain, Story elementSub) {
         elementMain.getRelatedStories().remove(elementSub);
         elementSub.getRelatedFeatures().remove(elementMain);
+        return true;
     }
 }

@@ -1,24 +1,20 @@
 package service.relationProcessor;
 
 import model.Defect;
-import model.Relation;
 import model.Story;
-import service.UniversalModelService;
 
-public class RelationStoryDefect implements RelationStrategy {
+public class RelationStoryDefect implements RelationStrategy<Story, Defect> {
     @Override
-    public void linkElements(Relation relation, UniversalModelService<?> serviceMain, UniversalModelService<?> serviceSub) {
-        Story elementMain = (Story) serviceMain.findById(relation.getMainId());
-        Defect elementSub = (Defect) serviceSub.findById(relation.getSubId());
+    public boolean linkElements(Story elementMain, Defect elementSub) {
         elementMain.addRelatedElement(elementMain.getRelatedDefects(), elementSub);
         elementSub.addRelatedElement(elementSub.getRelatedStories(), elementMain);
+        return true;
     }
 
     @Override
-    public void deleteLinkElements(Relation relation, UniversalModelService<?> serviceMain, UniversalModelService<?> serviceSub) {
-        Story elementMain = (Story) serviceMain.findById(relation.getMainId());
-        Defect elementSub = (Defect) serviceSub.findById(relation.getSubId());
+    public boolean deleteLinkElements(Story elementMain, Defect elementSub) {
         elementMain.getRelatedDefects().remove(elementSub);
         elementSub.getRelatedStories().remove(elementMain);
+        return true;
     }
 }

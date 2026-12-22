@@ -1,23 +1,19 @@
 package service.relationProcessor;
 
-import model.Relation;
 import model.Task;
-import service.UniversalModelService;
 
-public interface TaskRelationStrategy extends RelationStrategy {
+public interface TaskRelationStrategy extends RelationStrategy<Task, Task> {
     @Override
-    default void linkElements(Relation relation, UniversalModelService<?> serviceMain, UniversalModelService<?> serviceSub) {
-        Task elementMain = (Task) serviceMain.findById(relation.getMainId());
-        Task elementSub = (Task) serviceSub.findById(relation.getSubId());
+    default boolean linkElements(Task elementMain, Task elementSub) {
         elementMain.addRelatedElement(elementMain.getRelatedTasks(), elementSub);
         elementSub.addRelatedElement(elementSub.getRelatedTasks(), elementMain);
+        return true;
     }
 
     @Override
-    default void deleteLinkElements(Relation relation, UniversalModelService<?> serviceMain, UniversalModelService<?> serviceSub) {
-        Task elementMain = (Task) serviceMain.findById(relation.getMainId());
-        Task elementSub = (Task) serviceSub.findById(relation.getSubId());
+    default boolean deleteLinkElements(Task elementMain, Task elementSub) {
         elementMain.getRelatedTasks().remove(elementSub);
         elementSub.getRelatedTasks().remove(elementMain);
+        return true;
     }
 }

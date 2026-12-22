@@ -62,18 +62,20 @@ public class RelationService {
         linkRelation(relation);
     }
 
-    public void deleteRelation(int id) {
+    public boolean deleteRelation(int id) {
         Relation relation = findRelationById(id);
         relations.remove(relation);
-        unLink(relation);
+        return unLink(relation);
     }
 
-    private void deleteFromMapElements(Relation relation) {
+    private boolean deleteFromMapElements(Relation relation) {
         RelationTypeEnum type = relation.getType();
         RelationStrategy strategy = relationStrategies.get(type);
         UniversalModelService<?> serviceMain = serviceMap.get(type.getMainModel());
         UniversalModelService<?> serviceSub = serviceMap.get(type.getSubModel());
-        strategy.deleteLinkElements(relation, serviceMain, serviceSub);
+        Element mainElement = serviceMain.findById(relation.getMainId());
+        Element subElement = serviceSub.findById(relation.getSubId());
+        return strategy.deleteLinkElements(mainElement, subElement);
     }
 
     private boolean hasRelation(Relation deletedRelation) {
@@ -110,7 +112,7 @@ public class RelationService {
         throw new ElementNotFoundException(RELATION, id);
     }
 
-    public void updateRelation(int id, int mainId, int subId) {
+    public boolean updateRelation(int id, int mainId, int subId) {
         Relation relation = findRelationById(id);
         if (CURRENT_ID == mainId && CURRENT_ID == subId) {
             throw new InvalidElementException(messages.getString("not.data.to.update"));
@@ -140,28 +142,33 @@ public class RelationService {
         unLink(relation);
         relation.setMainId(mainId);
         relation.setSubId(subId);
-        linkRelation(relation);
+        boolean isLinkNewElements = linkRelation(relation);
+        return isLinkNewElements;
     }
 
-    private void unLink(Relation relation) {
-        if (! hasRelation(relation)) {
-            try {
-                deleteFromMapElements(relation);
-            } catch (ElementNotFoundException e) {
-                return;
-            }
+    private boolean unLink(Relation relation) {
+        if (hasRelation(relation)) {
+            return false;
+        }
+        try {
+            return deleteFromMapElements(relation);
+        } catch (ElementNotFoundException e) {
+            return false;
         }
     }
 
-    public void linkRelation(Relation relation) {
+    public boolean linkRelation(Relation relation) {
         RelationTypeEnum type = relation.getType();
         RelationStrategy strategy = relationStrategies.get(type);
         if (strategy == null) {
-            return;
+            return false;
         }
         UniversalModelService<?> serviceMain = serviceMap.get(type.getMainModel());
         UniversalModelService<?> serviceSub = serviceMap.get(type.getSubModel());
-        strategy.linkElements(relation, serviceMain, serviceSub);
+        Element mainElement = serviceMain.findById(relation.getMainId());
+        Element subElement = serviceSub.findById(relation.getSubId());
+        boolean isLink = strategy.linkElements(mainElement, subElement);
+        return isLink;
     }
 
     public List<Relation> findRelations(Element element, ModelEnum modelType) {

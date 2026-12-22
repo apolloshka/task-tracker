@@ -203,7 +203,10 @@ public class ConsoleService {
             Element element = service.findById(numId);
             List<Relation> relations = relationService.findRelations(element, modelType);
             for (Relation relation : relations) {
-                relationService.deleteRelation(relation.getId());
+                boolean isUnLink = relationService.deleteRelation(relation.getId());
+                if (isUnLink) {
+                    printService.printMessage(messages.getString("success.unlink.relation"));
+                }
             }
             relationService.save();
             service.delete(numId);
@@ -279,7 +282,10 @@ public class ConsoleService {
                 printService.printMessage(messages.getString("cancel.delete"));
                 return;
             }
-            relationService.deleteRelation(numId);
+            boolean isUnLink = relationService.deleteRelation(numId);
+            if (isUnLink) {
+                printService.printMessage(messages.getString("success.unlink.relation"));
+            }
             relationService.save();
             printService.printMessage(MessageFormat.format(messages.getString("relation.deleted"), numId));
         } catch (ElementNotFoundException | InvalidJsonException e) {
@@ -359,9 +365,12 @@ public class ConsoleService {
             } else {
                 newSUB = value;
             }
-            relationService.updateRelation(numId, newMAIN, newSUB);
+            boolean isUpdate = relationService.updateRelation(numId, newMAIN, newSUB);
             relationService.save();
-            printService.printMessage(messages.getString("success.update.relation"));
+            if (isUpdate) {
+                printService.printMessage(messages.getString("success.link.relation"));
+                printService.printMessage(messages.getString("success.update.relation"));
+            }
         } catch (ElementNotFoundException | InvalidElementException | InvalidJsonException e) {
             printService.printMessage(e.getMessage());
         } catch (IOException e) {
@@ -391,6 +400,9 @@ public class ConsoleService {
         try {
             UniversalModelService<?> serviceMain = serviceMap.get(modelTypeMain);
             UniversalModelService<?> serviceSub = serviceMap.get(modelTypeSub);
+            if (! validateListElements(serviceMain, serviceSub, modelTypeMain, modelTypeSub)) {
+                return;
+            }
             showAllElements(serviceMain.getModelType());
             printService.printMessage(MessageFormat.format(messages.getString("link.element.mainSub"), modelTypeMain.getName(), modelTypeSub.getName()));
             int idMain = inputService.readInt();
@@ -409,6 +421,18 @@ public class ConsoleService {
         }
     }
 
+    private boolean validateListElements(UniversalModelService<?> serviceMain, UniversalModelService<?> serviceSub, ModelEnum modelTypeMain, ModelEnum modelTypeSub) {
+        if (serviceMain.getAll().isEmpty()) {
+            printService.printMessage(MessageFormat.format(messages.getString("empty.elements.list"), modelTypeMain.getName()));
+            return false;
+        }
+        if (serviceSub.getAll().isEmpty()) {
+            printService.printMessage(MessageFormat.format(messages.getString("empty.elements.list"), modelTypeSub.getName()));
+            return false;
+        }
+        return true;
+    }
+
     private void validateRelation() {
         List<Relation> relations;
         try {
@@ -419,7 +443,9 @@ public class ConsoleService {
         for (Relation relation : relations) {
             try {
                 relationService.validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubId());
-                relationService.linkRelation(relation);
+                if (relationService.linkRelation(relation)) {
+                    printService.printMessage(messages.getString("success.link.restore"));
+                }
             } catch (ElementNotFoundException | InvalidElementException | InvalidJsonException e) {
                 printService.printMessage(MessageFormat.format(messages.getString("not.success.restore.relation"), relation.getId(), e.getMessage()));
             }

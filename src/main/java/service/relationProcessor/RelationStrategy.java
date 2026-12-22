@@ -1,10 +1,9 @@
 package service.relationProcessor;
 
-import model.Relation;
-import service.UniversalModelService;
+import model.Element;
 
-public interface RelationStrategy {
-    void linkElements(Relation relation, UniversalModelService<?> serviceMain, UniversalModelService<?> serviceSub);
+public interface RelationStrategy<M extends Element, S extends Element> {
+    boolean linkElements(M elementMain, S elementSub);
 
-    void deleteLinkElements(Relation relation, UniversalModelService<?> serviceMain, UniversalModelService<?> serviceSub);
+    boolean deleteLinkElements(M elementMain, S elementSub);
 }

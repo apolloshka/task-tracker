@@ -5,7 +5,6 @@ import enums.RelationTypeEnum;
 public class Relation {
     private int id;
     private RelationTypeEnum type;
-    //TODO подумать над названиями полей
     private int mainId;
     private int subId;
 
