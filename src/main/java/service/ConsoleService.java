@@ -25,6 +25,12 @@ public final class ConsoleService {
     private static final Map<ModelEnum, UniversalModelService<?>> serviceMap = getMap();
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
     private static final int EXIT = 0;
+    private static final int CREATE = 1;
+    private static final int SHOW_ALL = 2;
+    private static final int DELETE = 3;
+    private static final int UPDATE = 4;
+    private static final int FIND_BY_ID = 5;
+    private static final int FIND_BY_TITLE = 6;
     private static final int RELATION = 5;
     private static final int CANCEL_OPERATION = 0;
     private static final String CANCEL = "/cancel";
@@ -72,24 +78,24 @@ public final class ConsoleService {
             try {
                 int commandElement = inputService.readInt();
                 switch (commandElement) {
-                    case 0:
+                    case EXIT:
                         return;
-                    case 1:
+                    case CREATE:
                         createElement(model, service.getElement());
                         break;
-                    case 2:
+                    case SHOW_ALL:
                         showAllElements(model);
                         break;
-                    case 3:
+                    case DELETE:
                         deleteElement(model);
                         break;
-                    case 4:
+                    case UPDATE:
                         updateElement(model);
                         break;
-                    case 5:
+                    case FIND_BY_ID:
                         findById(model);
                         break;
-                    case 6:
+                    case FIND_BY_TITLE:
                         findElementsByTitle(model);
                         break;
                     default:
@@ -107,18 +113,18 @@ public final class ConsoleService {
             try {
                 int commandElement = inputService.readInt();
                 switch (commandElement) {
-                    case 0:
+                    case EXIT:
                         return;
-                    case 1:
+                    case CREATE:
                         createRelation();
                         break;
-                    case 2:
+                    case SHOW_ALL:
                         showAllRelations();
                         break;
-                    case 3:
+                    case DELETE:
                         deleteRelation();
                         break;
-                    case 4:
+                    case UPDATE:
                         updateRelation();
                         break;
                     default:
@@ -152,15 +158,13 @@ public final class ConsoleService {
         try {
             printService.printEnterTitle();
             String title = inputService.readString();
-            if (title.equals(CANCEL)) {
-                printService.printMessage(messages.getString("cancel.create"));
+            if (isCreateCancel(title)) {
                 return;
             }
             service.validateTitle(title);
             printService.printEnterDescription();
             String description = inputService.readString();
-            if (description.equals(CANCEL)) {
-                printService.printMessage(messages.getString("cancel.create"));
+            if (isCreateCancel(description)) {
                 return;
             }
             element.setTitle(title.trim());
@@ -179,8 +183,7 @@ public final class ConsoleService {
         printService.printRelationTypes(relationService.getRelationType());
         printService.printEnterRelation();
         String type = inputService.readString();
-        if (type.equals(CANCEL)) {
-            printService.printMessage(messages.getString("cancel.create"));
+        if (isCreateCancel(type)) {
             return;
         }
         RelationTypeEnum relationType;
@@ -193,11 +196,18 @@ public final class ConsoleService {
         createRelation(relationType);
     }
 
+    private boolean isCreateCancel(String value) {
+        if (value.equals(CANCEL)) {
+            printService.printMessage(messages.getString("cancel.create"));
+            return true;
+        }
+        return false;
+    }
+
     private void deleteElement(ModelEnum modelType) {
         printService.printMessage(messages.getString("element.id.delete"));
         int numId = inputService.readInt();
-        if (CANCEL_OPERATION == numId) {
-            printService.printMessage(messages.getString("cancel.delete"));
+        if (isDeleteCancel(numId)) {
             return;
         }
         try {
@@ -218,6 +228,14 @@ public final class ConsoleService {
         }
     }
 
+    private boolean isDeleteCancel(int value) {
+        if (CANCEL_OPERATION == value) {
+            printService.printMessage(messages.getString("cancel.delete"));
+            return true;
+        }
+        return false;
+    }
+
     //TODO вынести валидацию
     private void updateElement(ModelEnum modelType) {
         try {
@@ -229,8 +247,7 @@ public final class ConsoleService {
             showAllElements(service.getModelType());
             printService.printMessage(messages.getString("element.id.update"));
             int id = inputService.readInt();
-            if (CANCEL_OPERATION == id) {
-                printService.printMessage(messages.getString("cancel.update"));
+            if (isUpdateCancel(id)) {
                 return;
             }
             service.findById(id);
@@ -241,8 +258,7 @@ public final class ConsoleService {
                 return;
             }
             String value = readUpdateValue(command);
-            if (value.equals(CANCEL)) {
-                printService.printMessage(messages.getString("cancel.update"));
+            if (isUpdateCancel(value)) {
                 return;
             }
             String newTitle = null;
@@ -267,6 +283,22 @@ public final class ConsoleService {
         }
     }
 
+    private boolean isUpdateCancel(String value) {
+        if (value.equals(CANCEL)) {
+            printService.printMessage(messages.getString("cancel.update"));
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isUpdateCancel(int value) {
+        if (CANCEL_OPERATION == value) {
+            printService.printMessage(messages.getString("cancel.update"));
+            return true;
+        }
+        return false;
+    }
+
     private void deleteRelation() {
         List<Relation> allRelations = relationService.getRelations();
         try {
@@ -277,8 +309,7 @@ public final class ConsoleService {
             printService.printAllRelations(allRelations);
             printService.printMessage(messages.getString("relation.id.delete"));
             int numId = inputService.readInt();
-            if (CANCEL_OPERATION == numId) {
-                printService.printMessage(messages.getString("cancel.delete"));
+            if (isDeleteCancel(numId)) {
                 return;
             }
             relationService.deleteRelation(numId);
@@ -295,8 +326,7 @@ public final class ConsoleService {
         try {
             printService.printMessage(messages.getString("element.id.search"));
             int id = inputService.readInt();
-            if (CANCEL_OPERATION == id) {
-                printService.printMessage(messages.getString("cancel.search.by.id"));
+            if (isFindByIdCancel(id)) {
                 return;
             }
             UniversalModelService<?> service = serviceMap.get(modelType);
@@ -308,12 +338,19 @@ public final class ConsoleService {
         }
     }
 
+    private boolean isFindByIdCancel(int value) {
+        if (CANCEL_OPERATION == value) {
+            printService.printMessage(messages.getString("cancel.search.by.id"));
+            return true;
+        }
+        return false;
+    }
+
     private void findElementsByTitle(ModelEnum modelType) {
         try {
             printService.printMessage(messages.getString("element.title.search"));
             String title = inputService.readString();
-            if (title.equals(CANCEL)) {
-                printService.printMessage(messages.getString("cancel.search.by.title"));
+            if (isFindByTitleCancel(title)) {
                 return;
             }
             UniversalModelService<?> service = serviceMap.get(modelType);
@@ -331,6 +368,14 @@ public final class ConsoleService {
         }
     }
 
+    private boolean isFindByTitleCancel(String value) {
+        if (value.equals(CANCEL)) {
+            printService.printMessage(messages.getString("cancel.search.by.title"));
+            return true;
+        }
+        return false;
+    }
+
     private void updateRelation() {
         try {
             List<Relation> allRelations = relationService.getRelations();
@@ -341,8 +386,7 @@ public final class ConsoleService {
             printService.printAllRelations(allRelations);
             printService.printMessage(messages.getString("relation.update"));
             int numId = inputService.readInt();
-            if (CANCEL_OPERATION == numId) {
-                printService.printMessage(messages.getString("cancel.update"));
+            if (isUpdateCancel(numId)) {
                 return;
             }
             relationService.findRelationById(numId);
