@@ -5,14 +5,13 @@ import enums.RelationTypeEnum;
 public class Relation {
     private int id;
     private RelationTypeEnum type;
-    //TODO подумать над названиями полей
     private int mainId;
-    private int subordinateId;
+    private int subId;
 
-    public Relation(RelationTypeEnum type, int mainId, int subordinateId) {
+    public Relation(RelationTypeEnum type, int mainId, int subId) {
         this.type = type;
         this.mainId = mainId;
-        this.subordinateId = subordinateId;
+        this.subId = subId;
     }
 
     public Relation() {
@@ -34,15 +33,15 @@ public class Relation {
         return mainId;
     }
 
-    public int getSubordinateId() {
-        return subordinateId;
+    public int getSubId() {
+        return subId;
     }
 
     public void setMainId(int mainId) {
         this.mainId = mainId;
     }
 
-    public void setSubordinateId(int subordinateId) {
-        this.subordinateId = subordinateId;
+    public void setSubId(int subId) {
+        this.subId = subId;
     }
 }
