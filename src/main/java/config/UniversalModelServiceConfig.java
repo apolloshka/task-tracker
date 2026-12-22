@@ -7,17 +7,16 @@ import model.Defect;
 import model.Feature;
 import model.Story;
 import model.Task;
+import repository.JsonStorage;
 import service.*;
-import storage.JsonStorage;
 
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 
 import static config.MapperConfig.getMapper;
 
-public class UniversalModelServiceConfig {
+public final class UniversalModelServiceConfig {
     private static final Map<ModelEnum, UniversalModelService<?>> serviceMap = new EnumMap<>(ModelEnum.class);
     private static final String TASKS_JSON = "tasks.json";
     private static final String STORIES_JSON = "stories.json";
@@ -29,13 +28,13 @@ public class UniversalModelServiceConfig {
     }
 
     static {
-        JsonStorage<Task> jsonTaskStorage = new JsonStorage<>(mapper, TASKS_JSON, new TypeReference<List<Task>>() {
+        JsonStorage<Task> jsonTaskStorage = new JsonStorage<>(mapper, TASKS_JSON, new TypeReference<>() {
         });
-        JsonStorage<Story> jsonStoryStorage = new JsonStorage<>(mapper, STORIES_JSON, new TypeReference<List<Story>>() {
+        JsonStorage<Story> jsonStoryStorage = new JsonStorage<>(mapper, STORIES_JSON, new TypeReference<>() {
         });
-        JsonStorage<Defect> jsonDefectStorage = new JsonStorage<>(mapper, DEFECTS_JSON, new TypeReference<List<Defect>>() {
+        JsonStorage<Defect> jsonDefectStorage = new JsonStorage<>(mapper, DEFECTS_JSON, new TypeReference<>() {
         });
-        JsonStorage<Feature> jsonFeatureStorage = new JsonStorage<>(mapper, FEATURES_JSON, new TypeReference<List<Feature>>() {
+        JsonStorage<Feature> jsonFeatureStorage = new JsonStorage<>(mapper, FEATURES_JSON, new TypeReference<>() {
         });
         TaskService taskService = new TaskService(jsonTaskStorage);
         StoryService storyService = new StoryService(jsonStoryStorage);

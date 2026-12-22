@@ -15,24 +15,26 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.ResourceBundle;
 
-import static config.ConsoleServiceConfig.getInputService;
-import static config.ConsoleServiceConfig.getPrintService;
-import static config.RelationServiceConfig.getRelationService;
 import static config.UniversalModelServiceConfig.getMap;
 import static constants.UpdateElement.*;
 
-public class ConsoleService {
-    private static final InputService inputService = getInputService();
-    private static final PrintService printService = getPrintService();
-    private static final RelationService relationService = getRelationService();
+public final class ConsoleService {
+    private static final InputService inputService = InputService.getInstance();
+    private final PrintService printService = PrintService.getInstance();
+    private final RelationService relationService = RelationService.getInstance();
     private static final Map<ModelEnum, UniversalModelService<?>> serviceMap = getMap();
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
     private static final int EXIT = 0;
     private static final int RELATION = 5;
     private static final int CANCEL_OPERATION = 0;
     private static final String CANCEL = "/cancel";
+    private static final ConsoleService INSTANCE = new ConsoleService();
 
-    public ConsoleService() {
+    private ConsoleService() {
+    }
+
+    public static ConsoleService getInstance() {
+        return INSTANCE;
     }
 
     public void run() {
@@ -49,11 +51,11 @@ public class ConsoleService {
                         relationMenu();
                         continue;
                     }
-                    if (null == ModelEnum.getEnum(command)) {
+                    if (null == ModelEnum.getModel(command)) {
                         printService.printMessage(messages.getString("unknown.command"));
                         continue;
                     }
-                    elementMenu(ModelEnum.getEnum(command));
+                    elementMenu(ModelEnum.getModel(command));
                 } catch (InvalidElementException | ElementNotFoundException e) {
                     printService.printMessage(e.getMessage());
                 }
@@ -135,8 +137,8 @@ public class ConsoleService {
             printService.printMessage(MessageFormat.format(messages.getString("empty.elements.list"), modelType.getName()));
         }
         for (Element element : elements) {
-            Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(relationService.findRelations(element, modelType), element, modelType);
-            printService.printElement(element, mapElementRelation, modelType);
+            Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(element, modelType);
+            printService.printElement(element, mapElementRelation, relationService.findRelatedModels(modelType), modelType);
         }
     }
 
@@ -188,7 +190,7 @@ public class ConsoleService {
             printService.printMessage(messages.getString("unknown.relation.type"));
             return;
         }
-        createRelation(relationType, relationType.getMainModel(), relationType.getSubModel());
+        createRelation(relationType);
     }
 
     private void deleteElement(ModelEnum modelType) {
@@ -299,14 +301,13 @@ public class ConsoleService {
             }
             UniversalModelService<?> service = serviceMap.get(modelType);
             Element element = service.findById(id);
-            Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(relationService.findRelations(element, modelType), element, modelType);
-            printService.printElement(element, mapElementRelation, modelType);
+            Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(element, modelType);
+            printService.printElement(element, mapElementRelation, relationService.findRelatedModels(modelType), modelType);
         } catch (ElementNotFoundException | InvalidJsonException e) {
             printService.printMessage(e.getMessage());
         }
     }
 
-    //TODO неправильная работа метода поиска по названию
     private void findElementsByTitle(ModelEnum modelType) {
         try {
             printService.printMessage(messages.getString("element.title.search"));
@@ -321,8 +322,8 @@ public class ConsoleService {
                 printService.printMessage(MessageFormat.format(messages.getString("elements.this.title.not.found"), modelType.getName()));
             } else {
                 for (Element element : foundElements) {
-                    Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(relationService.findRelations(element, modelType), element, modelType);
-                    printService.printElement(element, mapElementRelation, modelType);
+                    Map<Relation, Element> mapElementRelation = relationService.findRelatedElements(element, modelType);
+                    printService.printElement(element, mapElementRelation, relationService.findRelatedModels(modelType), modelType);
                 }
             }
         } catch (ElementNotFoundException | InvalidJsonException e) {
@@ -387,8 +388,10 @@ public class ConsoleService {
         return inputService.readInt();
     }
 
-    private void createRelation(RelationTypeEnum realtionType, ModelEnum modelTypeMain, ModelEnum modelTypeSub) {
+    private void createRelation(RelationTypeEnum relationType) {
         try {
+            ModelEnum modelTypeMain = relationType.getMainModel();
+            ModelEnum modelTypeSub = relationType.getSubModel();
             UniversalModelService<?> serviceMain = serviceMap.get(modelTypeMain);
             UniversalModelService<?> serviceSub = serviceMap.get(modelTypeSub);
             showAllElements(serviceMain.getModelType());
@@ -399,7 +402,7 @@ public class ConsoleService {
             printService.printMessage(MessageFormat.format(messages.getString("link.element.subMain"), modelTypeSub.getName(), modelTypeMain.getName(), idMain));
             int idSub = inputService.readInt();
             serviceSub.findById(idSub);
-            Relation relation = new Relation(realtionType, idMain, idSub);
+            Relation relation = new Relation(relationType, idMain, idSub);
             relationService.createRelation(relation);
             printService.printRelatedElement(relation);
         } catch (InvalidJsonException e) {
@@ -418,7 +421,7 @@ public class ConsoleService {
         }
         for (Relation relation : relations) {
             try {
-                relationService.validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubordinateId());
+                relationService.validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubId());
             } catch (ElementNotFoundException | InvalidElementException | InvalidJsonException e) {
                 printService.printMessage(MessageFormat.format(messages.getString("not.success.restore.relation"), relation.getId(), e.getMessage()));
             }

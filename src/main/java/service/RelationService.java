@@ -1,5 +1,6 @@
 package service;
 
+import config.RelationServiceConfig;
 import enums.ModelEnum;
 import enums.RelationTypeEnum;
 import exception.ElementNotFoundException;
@@ -7,26 +8,31 @@ import exception.InvalidElementException;
 import exception.InvalidJsonException;
 import model.Element;
 import model.Relation;
-import storage.JsonStorage;
+import repository.JsonStorage;
 
 import java.io.IOException;
 import java.util.*;
 
 import static config.UniversalModelServiceConfig.getMap;
 
-public class RelationService {
+public final class RelationService {
     private int id = 1;
     private final List<Relation> relations;
     private final JsonStorage<Relation> storage;
     private final Map<ModelEnum, UniversalModelService<?>> serviceMap = getMap();
-    private final String RELATION = "Связь";
+    private static final String RELATION = "Связь";
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
     private boolean loadedRelation = false;
     private static final int CURRENT_ID = 0;
+    private static final RelationService INSTANCE = new RelationService(RelationServiceConfig.createStorage());
 
-    public RelationService(JsonStorage<Relation> storage) {
+    private RelationService(JsonStorage<Relation> storage) {
         relations = new ArrayList<>();
         this.storage = storage;
+    }
+
+    public static RelationService getInstance() {
+        return INSTANCE;
     }
 
     public List<RelationTypeEnum> getRelationType() {
@@ -49,11 +55,11 @@ public class RelationService {
         validateLoad();
         for (Relation existRelation : relations) {
             if (existRelation.getType() == relation.getType() && existRelation.getMainId() == relation.getMainId()
-                    && existRelation.getSubordinateId() == relation.getSubordinateId()) {
+                    && existRelation.getSubId() == relation.getSubId()) {
                 throw new InvalidElementException(messages.getString("relation.exist"));
             }
         }
-        validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubordinateId());
+        validateRelationEndpoints(relation.getType(), relation.getMainId(), relation.getSubId());
         addRelation(relation);
         save();
     }
@@ -73,38 +79,38 @@ public class RelationService {
         throw new ElementNotFoundException(RELATION, id);
     }
 
-    public void updateRelation(int id, int mainId, int subordinateId) {
+    public void updateRelation(int id, int mainId, int subId) {
         Relation relation = findRelationById(id);
-        if (CURRENT_ID == mainId && CURRENT_ID == subordinateId) {
+        if (CURRENT_ID == mainId && CURRENT_ID == subId) {
             throw new InvalidElementException(messages.getString("not.data.to.update"));
         }
         if (CURRENT_ID == mainId) {
             mainId = relation.getMainId();
         }
-        if (CURRENT_ID == subordinateId) {
-            subordinateId = relation.getSubordinateId();
+        if (CURRENT_ID == subId) {
+            subId = relation.getSubId();
         }
         if (mainId == relation.getMainId()
-                && subordinateId == relation.getSubordinateId()) {
+                && subId == relation.getSubId()) {
             throw new InvalidElementException(
                     messages.getString("relation.update.unchanged"));
         }
         RelationTypeEnum type = relation.getType();
-        validateRelationEndpoints(type, mainId, subordinateId);
+        validateRelationEndpoints(type, mainId, subId);
         for (Relation existingRelation : relations) {
             if (existingRelation == relation) {
                 continue;
             }
             if (existingRelation.getType() == type && existingRelation.getMainId() == mainId
-                    && existingRelation.getSubordinateId() == subordinateId) {
+                    && existingRelation.getSubId() == subId) {
                 throw new InvalidElementException(messages.getString("relation.exist"));
             }
         }
         if (CURRENT_ID != mainId) {
             relation.setMainId(mainId);
         }
-        if (CURRENT_ID != subordinateId) {
-            relation.setSubordinateId(subordinateId);
+        if (CURRENT_ID != subId) {
+            relation.setSubId(subId);
         }
     }
 
@@ -114,11 +120,16 @@ public class RelationService {
         for (Relation relation : relations) {
             RelationTypeEnum type = relation.getType();
             if ((type.getMainModel() == modelType && relation.getMainId() == element.getId())
-                    || (type.getSubModel() == modelType && relation.getSubordinateId() == element.getId())) {
+                    || (type.getSubModel() == modelType && relation.getSubId() == element.getId())) {
                 foundRelations.add(relation);
             }
         }
         return foundRelations;
+    }
+
+    public Map<Relation, Element> findRelatedElements(Element element, ModelEnum modelType) {
+        List<Relation> relations = findRelations(element, modelType);
+        return findRelatedElements(relations, element, modelType);
     }
 
     public Map<Relation, Element> findRelatedElements(List<Relation> relations, Element element, ModelEnum modelType) {
@@ -130,8 +141,8 @@ public class RelationService {
             int relatedId;
             if (type.getMainModel() == modelType && relation.getMainId() == element.getId()) {
                 relatedModel = type.getSubModel();
-                relatedId = relation.getSubordinateId();
-            } else if (type.getSubModel() == modelType && relation.getSubordinateId() == element.getId()) {
+                relatedId = relation.getSubId();
+            } else if (type.getSubModel() == modelType && relation.getSubId() == element.getId()) {
                 relatedModel = type.getMainModel();
                 relatedId = relation.getMainId();
             } else {
@@ -142,6 +153,22 @@ public class RelationService {
             relatedElements.put(relation, relatedElement);
         }
         return relatedElements;
+    }
+
+    public List<ModelEnum> findRelatedModels(ModelEnum modelType) {
+        List<ModelEnum> relatedModels = new ArrayList<>();
+        for (RelationTypeEnum type : RelationTypeEnum.values()) {
+            ModelEnum relatedModel = null;
+            if (type.getMainModel() == modelType) {
+                relatedModel = type.getSubModel();
+            } else if (type.getSubModel() == modelType) {
+                relatedModel = type.getMainModel();
+            }
+            if (relatedModel != null && ! relatedModels.contains(relatedModel)) {
+                relatedModels.add(relatedModel);
+            }
+        }
+        return relatedModels;
     }
 
     public void validateRelationEndpoints(RelationTypeEnum type, int mainId, int subId) {

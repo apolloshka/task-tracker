@@ -2,7 +2,7 @@ package service;
 
 import enums.ModelEnum;
 import model.Task;
-import storage.JsonStorage;
+import repository.JsonStorage;
 
 public class TaskService extends UniversalModelService<Task> {
     public TaskService(JsonStorage<Task> storage) {

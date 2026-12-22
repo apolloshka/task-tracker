@@ -5,7 +5,7 @@ import exception.ElementNotFoundException;
 import exception.InvalidElementException;
 import exception.InvalidJsonException;
 import model.Element;
-import storage.JsonStorage;
+import repository.JsonStorage;
 
 import java.io.IOException;
 import java.text.MessageFormat;
@@ -45,13 +45,11 @@ public abstract class UniversalModelService<T extends Element> implements Operat
     }
 
     public void delete(int id) {
-        validateLoad();
         T element = findById(id);
         elements.remove(element);
     }
 
     public void update(int id, String newTitle, String newDescription) {
-        validateLoad();
         T element = findById(id);
         validateUpdate(newTitle, newDescription);
         if (newTitle != null) {

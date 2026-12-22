@@ -2494,7 +2494,7 @@ id = 1
       "id" : 1,
       "type" : "FEATURE_STORY",
       "mainId" : 1,
-      "subordinateId" : 1
+      "subId" : 1
       } ]
 
 **Ожидаемый результат:** связь успешно создана и отображается при выводе элементов, которые связаны. В файле
@@ -2561,12 +2561,12 @@ relations.json добавлена связь элементов
        "id" : 1,
        "type" : "FEATURE_STORY",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 2,
        "type" : "STORY_TASK",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        } ]
 
 **Ожидаемый результат:** связь успешно создана и отображается при выводе элементов, которые связаны. В файле
@@ -2634,17 +2634,17 @@ relations.json
        "id" : 1,
        "type" : "FEATURE_STORY",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 2,
        "type" : "STORY_TASK",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 3,
        "type" : "STORY_DEFECT",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        } ]
 
 **Ожидаемый результат:** связь успешно создана и отображается при выводе элементов, которые связаны. В файле
@@ -2719,22 +2719,22 @@ relations.json
        "id" : 1,
        "type" : "FEATURE_STORY",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 2,
        "type" : "STORY_TASK",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 3,
        "type" : "STORY_DEFECT",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 4,
        "type" : "PARENT_TASK",
        "mainId" : 1,
-       "subordinateId" : 2
+       "subId" : 2
        } ]
 
 **Ожидаемый результат:** связь успешно создана и отображается при выводе элементов, которые связаны. В файле
@@ -2816,27 +2816,27 @@ relations.json
        "id" : 1,
        "type" : "FEATURE_STORY",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 2,
        "type" : "STORY_TASK",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 3,
        "type" : "STORY_DEFECT",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 4,
        "type" : "PARENT_TASK",
        "mainId" : 1,
-       "subordinateId" : 2
+       "subId" : 2
        }, {
        "id" : 5,
        "type" : "BLOCKS",
        "mainId" : 1,
-       "subordinateId" : 2
+       "subId" : 2
        } ]
 
 **Ожидаемый результат:** связь успешно создана и отображается при выводе элементов, которые связаны. В файле
@@ -2937,32 +2937,32 @@ relations.json
        "id" : 1,
        "type" : "FEATURE_STORY",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 2,
        "type" : "STORY_TASK",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 3,
        "type" : "STORY_DEFECT",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 4,
        "type" : "PARENT_TASK",
        "mainId" : 1,
-       "subordinateId" : 2
+       "subId" : 2
        }, {
        "id" : 5,
        "type" : "BLOCKS",
        "mainId" : 1,
-       "subordinateId" : 2
+       "subId" : 2
        }, {
        "id" : 6,
        "type" : "RELATED_TO",
        "mainId" : 1,
-       "subordinateId" : 3
+       "subId" : 3
        } ]
 
 **Ожидаемый результат:** связь успешно создана и отображается при выводе элементов, которые связаны. В файле
@@ -3070,37 +3070,37 @@ relations.json
        "id" : 1,
        "type" : "FEATURE_STORY",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 2,
        "type" : "STORY_TASK",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 3,
        "type" : "STORY_DEFECT",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 4,
        "type" : "PARENT_TASK",
        "mainId" : 1,
-       "subordinateId" : 2
+       "subId" : 2
        }, {
        "id" : 5,
        "type" : "BLOCKS",
        "mainId" : 1,
-       "subordinateId" : 2
+       "subId" : 2
        }, {
        "id" : 6,
        "type" : "RELATED_TO",
        "mainId" : 1,
-       "subordinateId" : 3
+       "subId" : 3
        }, {
        "id" : 7,
        "type" : "DEFECT_FOUND",
        "mainId" : 4,
-       "subordinateId" : 1
+       "subId" : 1
        } ]
 
 **Ожидаемый результат:** связь успешно создана и отображается при выводе элементов, которые связаны. В файле
@@ -3218,42 +3218,42 @@ relations.json добавлена связь элементов
        "id" : 1,
        "type" : "FEATURE_STORY",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 2,
        "type" : "STORY_TASK",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 3,
        "type" : "STORY_DEFECT",
        "mainId" : 1,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 4,
        "type" : "PARENT_TASK",
        "mainId" : 1,
-       "subordinateId" : 2
+       "subId" : 2
        }, {
        "id" : 5,
        "type" : "BLOCKS",
        "mainId" : 1,
-       "subordinateId" : 2
+       "subId" : 2
        }, {
        "id" : 6,
        "type" : "RELATED_TO",
        "mainId" : 1,
-       "subordinateId" : 3
+       "subId" : 3
        }, {
        "id" : 7,
        "type" : "DEFECT_FOUND",
        "mainId" : 4,
-       "subordinateId" : 1
+       "subId" : 1
        }, {
        "id" : 8,
        "type" : "FIXES_DEFECT",
        "mainId" : 1,
-       "subordinateId" : 5
+       "subId" : 5
        } ]
 
 **Ожидаемый результат:** связь успешно создана и отображается при выводе элементов, которые связаны. В файле
@@ -3460,7 +3460,7 @@ relations.json добавлена связь элементов
     Вывод в консоли: Ошибка чтения JSON
 
 **Ожидаемый результат:** сообщение об ошибке, что в файле задача содержится задача без названия **Фактический
-результат:** не соответствует ожиданию
+результат:** соответствует ожиданию
 
 84. Вместо JSON в JSON-файле: null
     Предусловие: в файле tasks.json содержание: null

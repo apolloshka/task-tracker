@@ -1,5 +1,6 @@
 package service;
 
+import config.RelationServiceConfig;
 import enums.ModelEnum;
 import enums.RelationTypeEnum;
 import model.Element;
@@ -13,8 +14,15 @@ import java.util.ResourceBundle;
 
 import static constants.UpdateElement.*;
 
-public class PrintService {
+public final class PrintService {
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
+    private static final PrintService INSTANCE = new PrintService();
+
+    private PrintService(){}
+
+    public static PrintService getInstance(){
+        return INSTANCE;
+    }
 
     public void printMenu() {
         printMessage(messages.getString("print.main.menu"));
@@ -48,21 +56,18 @@ public class PrintService {
         printMessage(MessageFormat.format(messages.getString("print.related.element"), type, element.getId(), element.getTitle(), relation.getType()));
     }
 
-    public void printElement(Element element, Map<Relation, Element> mapElementRelation, ModelEnum modelType) {
+    public void printElement(Element element, Map<Relation, Element> mapElementRelation, List<ModelEnum> relatedModels, ModelEnum modelType) {
         printMessage(MessageFormat.format(messages.getString("print.element"), modelType.getName(), element.getId(), element.getTitle(), element.getDescription()));
-        printRelatedElements(mapElementRelation, modelType);
+        printRelatedElements(mapElementRelation, relatedModels, modelType);
     }
 
-    public void printRelatedElements(Map<Relation, Element> mapElementRelation, ModelEnum modelType) {
-        for (ModelEnum model : ModelEnum.values()) {
-            if (! isRelatedModel(modelType, model)) {
-                continue;
-            }
+    public void printRelatedElements(Map<Relation, Element> mapElementRelation, List<ModelEnum> relatedModels, ModelEnum modelType) {
+        for (ModelEnum model : relatedModels) {
             List<Relation> relations = new ArrayList<>();
             for (Relation relation : mapElementRelation.keySet()) {
                 RelationTypeEnum type = relation.getType();
                 ModelEnum relatedModel;
-                if (modelType == type.getMainModel()) {
+                if (type.getMainModel() == modelType) {
                     relatedModel = type.getSubModel();
                 } else {
                     relatedModel = type.getMainModel();
@@ -78,18 +83,6 @@ public class PrintService {
         }
     }
 
-    private boolean isRelatedModel(ModelEnum modelMain, ModelEnum modelSub) {
-        for (RelationTypeEnum type : RelationTypeEnum.values()) {
-            if (type.getMainModel() == modelMain && type.getSubModel() == modelSub) {
-                return true;
-            }
-            if (type.getSubModel() == modelMain && type.getMainModel() == modelSub) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private void printRelationType(ModelEnum modelType) {
         printMessage(MessageFormat.format(messages.getString("print.relation.type"), modelType.getName()));
     }
@@ -103,7 +96,7 @@ public class PrintService {
     }
 
     public void printRelatedElement(Relation relation) {
-        printMessage(MessageFormat.format(messages.getString("print.related.elements"), relation.getId(), relation.getType(), relation.getMainId(), relation.getSubordinateId()));
+        printMessage(MessageFormat.format(messages.getString("print.related.elements"), relation.getId(), relation.getType(), relation.getMainId(), relation.getSubId()));
     }
 
     public void printAllRelations(List<Relation> relations) {
