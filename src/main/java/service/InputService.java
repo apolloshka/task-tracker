@@ -6,14 +6,10 @@ import java.util.Scanner;
 public final class InputService {
     private final Scanner scanner = new Scanner(System.in);
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
-    private final PrintService printService = PrintService.getInstance();
-    private static final InputService INSTANCE = new InputService();
+    private final PrintService printService;
 
-    private InputService() {
-    }
-
-    public static InputService getInstance() {
-        return INSTANCE;
+    public InputService(PrintService printService) {
+        this.printService = printService;
     }
 
     public String readString() {

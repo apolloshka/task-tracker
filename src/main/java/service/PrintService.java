@@ -1,6 +1,5 @@
 package service;
 
-import config.RelationServiceConfig;
 import enums.ModelEnum;
 import enums.RelationTypeEnum;
 import model.Element;
@@ -16,13 +15,6 @@ import static constants.UpdateElement.*;
 
 public final class PrintService {
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
-    private static final PrintService INSTANCE = new PrintService();
-
-    private PrintService(){}
-
-    public static PrintService getInstance(){
-        return INSTANCE;
-    }
 
     public void printMenu() {
         printMessage(messages.getString("print.main.menu"));

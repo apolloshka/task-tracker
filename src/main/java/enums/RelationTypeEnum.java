@@ -9,6 +9,7 @@ public enum RelationTypeEnum {
     RELATED_TO(ModelEnum.TASK, ModelEnum.TASK),
     DEFECT_FOUND(ModelEnum.TASK, ModelEnum.DEFECT),
     FIXES_DEFECT(ModelEnum.DEFECT, ModelEnum.TASK);
+
     private final ModelEnum modelMain;
     private final ModelEnum modelSub;
 

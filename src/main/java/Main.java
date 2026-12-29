@@ -1,20 +1,20 @@
 import config.UniversalModelServiceConfig;
 import enums.ModelEnum;
 import exception.InvalidJsonException;
-import service.ConsoleService;
-import service.PrintService;
-import service.RelationService;
-import service.UniversalModelService;
+import service.*;
 
 import java.io.IOException;
 import java.util.Map;
 
+import static config.RelationServiceConfig.getRelationService;
+
 public class Main {
     public static void main(String[] args) {
         Map<ModelEnum, UniversalModelService<?>> serviceMap = UniversalModelServiceConfig.getMap();
-        RelationService relationService = RelationService.getInstance();
-        PrintService printService = PrintService.getInstance();
-        ConsoleService consoleService = ConsoleService.getInstance();
+        RelationService relationService = getRelationService();
+        PrintService printService = new PrintService();
+        InputService inputService = new InputService(printService);
+        ConsoleService consoleService = new ConsoleService(inputService, printService, relationService);
         for (UniversalModelService<?> service : serviceMap.values()) {
             try {
                 service.load();

@@ -19,9 +19,9 @@ import static config.UniversalModelServiceConfig.getMap;
 import static constants.UpdateElement.*;
 
 public final class ConsoleService {
-    private static final InputService inputService = InputService.getInstance();
-    private final PrintService printService = PrintService.getInstance();
-    private final RelationService relationService = RelationService.getInstance();
+    private final InputService inputService;
+    private final PrintService printService;
+    private final RelationService relationService;
     private static final Map<ModelEnum, UniversalModelService<?>> serviceMap = getMap();
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
     private static final int EXIT = 0;
@@ -34,13 +34,11 @@ public final class ConsoleService {
     private static final int RELATION = 5;
     private static final int CANCEL_OPERATION = 0;
     private static final String CANCEL = "/cancel";
-    private static final ConsoleService INSTANCE = new ConsoleService();
 
-    private ConsoleService() {
-    }
-
-    public static ConsoleService getInstance() {
-        return INSTANCE;
+    public ConsoleService(InputService inputService, PrintService printService, RelationService relationService) {
+        this.inputService = inputService;
+        this.printService = printService;
+        this.relationService = relationService;
     }
 
     public void run() {

@@ -1,6 +1,5 @@
 package service;
 
-import config.RelationServiceConfig;
 import enums.ModelEnum;
 import enums.RelationTypeEnum;
 import exception.ElementNotFoundException;
@@ -24,15 +23,10 @@ public final class RelationService {
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
     private boolean loadedRelation = false;
     private static final int CURRENT_ID = 0;
-    private static final RelationService INSTANCE = new RelationService(RelationServiceConfig.createStorage());
 
-    private RelationService(JsonStorage<Relation> storage) {
+    public RelationService(JsonStorage<Relation> storage) {
         relations = new ArrayList<>();
         this.storage = storage;
-    }
-
-    public static RelationService getInstance() {
-        return INSTANCE;
     }
 
     public List<RelationTypeEnum> getRelationType() {
