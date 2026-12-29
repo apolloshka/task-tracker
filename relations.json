@@ -1,1 +1,6 @@
-[ ]
+[ {
+  "id" : 2,
+  "type" : "STORY_TASK",
+  "mainId" : 1,
+  "subId" : 4
+} ]
