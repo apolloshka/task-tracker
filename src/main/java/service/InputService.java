@@ -3,16 +3,17 @@ package service;
 import java.util.ResourceBundle;
 import java.util.Scanner;
 
-import static config.ConsoleServiceConfig.getPrintService;
-import static config.ConsoleServiceConfig.getScannerService;
-
-public class InputService {
-    private static final Scanner scanner = getScannerService();
+public final class InputService {
+    private final Scanner scanner = new Scanner(System.in);
     private static final ResourceBundle messages = ResourceBundle.getBundle("messages");
-    private static final PrintService printService = getPrintService();
+    private final PrintService printService = PrintService.getInstance();
+    private static final InputService INSTANCE = new InputService();
 
-    public InputService() {
-        ;
+    private InputService() {
+    }
+
+    public static InputService getInstance() {
+        return INSTANCE;
     }
 
     public String readString() {
@@ -22,16 +23,17 @@ public class InputService {
     public int readInt() {
         while (true) {
             String number = scanner.nextLine();
+            if (number.isBlank()) {
+                printService.printMessage(messages.getString("unknown.command"));
+                continue;
+            }
             try {
-                if (number.isBlank()) {
+                int value = Integer.parseInt(number);
+                if ((value < 0) || (value == 0 && number.length() > 1)) {
                     printService.printMessage(messages.getString("unknown.command"));
                     continue;
                 }
-                if ((Integer.parseInt(number) < 0) || (Integer.parseInt(number) == 0 && number.length() > 1)) {
-                    printService.printMessage(messages.getString("unknown.command"));
-                    continue;
-                }
-                return Integer.parseInt(number);
+                return value;
             } catch (NumberFormatException e) {
                 printService.printMessage(messages.getString("enter.number"));
             }

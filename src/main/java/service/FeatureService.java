@@ -2,7 +2,7 @@ package service;
 
 import enums.ModelEnum;
 import model.Feature;
-import storage.JsonStorage;
+import repository.JsonStorage;
 
 public class FeatureService extends UniversalModelService<Feature> {
     public FeatureService(JsonStorage<Feature> storage) {

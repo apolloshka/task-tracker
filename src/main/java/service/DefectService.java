@@ -2,7 +2,7 @@ package service;
 
 import enums.ModelEnum;
 import model.Defect;
-import storage.JsonStorage;
+import repository.JsonStorage;
 
 public class DefectService extends UniversalModelService<Defect> {
     public DefectService(JsonStorage<Defect> storage) {
