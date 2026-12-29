@@ -1,5 +1,7 @@
 package model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -14,16 +16,18 @@ public class Story extends Element implements Relationable {
 
     public Story() {
     }
-    //TODO default-метод интерфейса
 
+    @JsonIgnore
     public Set<Task> getRelatedTasks() {
         return tasks;
     }
 
+    @JsonIgnore
     public Set<Defect> getRelatedDefects() {
         return defects;
     }
 
+    @JsonIgnore
     public Set<Feature> getRelatedFeatures() {
         return features;
     }

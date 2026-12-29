@@ -1,5 +1,7 @@
 package model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -14,10 +16,12 @@ public class Defect extends Element implements Relationable {
     public Defect() {
     }
 
+    @JsonIgnore
     public Set<Task> getRelatedTasks() {
         return tasks;
     }
 
+    @JsonIgnore
     public Set<Story> getRelatedStories() {
         return stories;
     }

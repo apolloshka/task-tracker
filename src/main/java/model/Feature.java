@@ -1,5 +1,7 @@
 package model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -13,6 +15,7 @@ public class Feature extends Element implements Relationable {
     public Feature() {
     }
 
+    @JsonIgnore
     public Set<Story> getRelatedStories() {
         return stories;
     }
