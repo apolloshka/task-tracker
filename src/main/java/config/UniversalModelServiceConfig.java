@@ -14,6 +14,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import static config.MapperConfig.getMapper;
+import static org.apache.commons.lang3.EnumUtils.getEnumList;
 
 public final class UniversalModelServiceConfig {
     private static final Map<ModelEnum, UniversalModelService<?>> serviceMap;
@@ -38,13 +39,11 @@ public final class UniversalModelServiceConfig {
         StoryService storyService = new StoryService(jsonStoryStorage);
         DefectService defectService = new DefectService(jsonDefectStorage);
         FeatureService featureService = new FeatureService(jsonFeatureStorage);
-
         Map<ModelEnum, UniversalModelService<?>> services = new EnumMap<>(ModelEnum.class);
         services.put(taskService.getModelType(), taskService);
         services.put(storyService.getModelType(), storyService);
         services.put(defectService.getModelType(), defectService);
         services.put(featureService.getModelType(), featureService);
-
         serviceMap = Collections.unmodifiableMap(services);
         validateServiceMap();
     }
@@ -54,7 +53,7 @@ public final class UniversalModelServiceConfig {
     }
 
     private static void validateServiceMap() {
-        for (ModelEnum model : ModelEnum.values()) {
+        for (ModelEnum model : getEnumList(ModelEnum.class)) {
             if (serviceMap.get(model) == null) {
                 throw new IllegalStateException("Отсутствует сервис " + model.getName());
             }

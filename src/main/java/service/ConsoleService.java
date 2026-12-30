@@ -17,6 +17,7 @@ import java.util.ResourceBundle;
 
 import static config.UniversalModelServiceConfig.getMap;
 import static constants.UpdateElement.*;
+import static org.apache.commons.lang3.EnumUtils.*;
 
 public final class ConsoleService {
     private final InputService inputService;
@@ -55,11 +56,12 @@ public final class ConsoleService {
                         relationMenu();
                         continue;
                     }
-                    if (null == ModelEnum.getModel(command)) {
+                    ModelEnum model = getFirstEnum(ModelEnum.class, command, ModelEnum :: getCommand, null);
+                    if (null == model) {
                         printService.printMessage(messages.getString("unknown.command"));
                         continue;
                     }
-                    elementMenu(ModelEnum.getModel(command));
+                    elementMenu(model);
                 } catch (InvalidElementException | ElementNotFoundException e) {
                     printService.printMessage(e.getMessage());
                 }
@@ -178,16 +180,14 @@ public final class ConsoleService {
     }
 
     public void createRelation() {
-        printService.printRelationTypes(relationService.getRelationType());
+        printService.printRelationTypes(getEnumList(RelationTypeEnum.class));
         printService.printEnterRelation();
         String type = inputService.readString();
         if (isCreateCancel(type)) {
             return;
         }
-        RelationTypeEnum relationType;
-        try {
-            relationType = RelationTypeEnum.valueOf(type);
-        } catch (IllegalArgumentException e) {
+        RelationTypeEnum relationType = getEnum(RelationTypeEnum.class, type);
+        if (null == relationType) {
             printService.printMessage(messages.getString("unknown.relation.type"));
             return;
         }

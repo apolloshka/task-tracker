@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.*;
 
 import static config.UniversalModelServiceConfig.getMap;
+import static org.apache.commons.lang3.EnumUtils.getEnumList;
 
 public final class RelationService {
     private int id = 1;
@@ -27,10 +28,6 @@ public final class RelationService {
     public RelationService(JsonStorage<Relation> storage) {
         relations = new ArrayList<>();
         this.storage = storage;
-    }
-
-    public List<RelationTypeEnum> getRelationType() {
-        return List.of(RelationTypeEnum.values());
     }
 
     public List<Relation> getRelations() {
@@ -151,7 +148,7 @@ public final class RelationService {
 
     public List<ModelEnum> findRelatedModels(ModelEnum modelType) {
         List<ModelEnum> relatedModels = new ArrayList<>();
-        for (RelationTypeEnum type : RelationTypeEnum.values()) {
+        for (RelationTypeEnum type : getEnumList(RelationTypeEnum.class)) {
             ModelEnum relatedModel = null;
             if (type.getMainModel() == modelType) {
                 relatedModel = type.getSubModel();
