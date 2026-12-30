@@ -48,7 +48,7 @@ public final class ConsoleService {
             while (true) {
                 printService.printMenu();
                 try {
-                    int command = inputService.readInt();
+                    int command = inputService.readCommand();
                     if (EXIT == command) {
                         break;
                     }
@@ -76,7 +76,7 @@ public final class ConsoleService {
         while (true) {
             printService.printElementMenu(model);
             try {
-                int commandElement = inputService.readInt();
+                int commandElement = inputService.readCommand();
                 switch (commandElement) {
                     case EXIT:
                         return;
@@ -111,7 +111,7 @@ public final class ConsoleService {
         while (true) {
             printService.printRelationMenu();
             try {
-                int commandElement = inputService.readInt();
+                int commandElement = inputService.readCommand();
                 switch (commandElement) {
                     case EXIT:
                         return;

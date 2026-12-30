@@ -1,5 +1,7 @@
 package service;
 
+import exception.InvalidElementException;
+
 import java.util.ResourceBundle;
 import java.util.Scanner;
 
@@ -33,6 +35,18 @@ public final class InputService {
             } catch (NumberFormatException e) {
                 printService.printMessage(messages.getString("enter.number"));
             }
+        }
+    }
+
+    public int readCommand() {
+        String command = scanner.nextLine();
+        if (command.isBlank() || (command.length() > 1 && command.startsWith("0"))) {
+            throw new InvalidElementException(messages.getString("unknown.command"));
+        }
+        try {
+            return Integer.parseInt(command);
+        } catch (NumberFormatException e) {
+            throw new InvalidElementException(messages.getString("enter.number"));
         }
     }
 }
